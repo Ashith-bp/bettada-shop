@@ -94,22 +94,6 @@ CREATE TABLE IF NOT EXISTS enquiries (
 );
 `);
 
-/* First run: load the catalogue. After that, change prices from the admin page. */
-if (db.prepare("SELECT COUNT(*) c FROM products").get().c === 0) {
-  const addP = db.prepare("INSERT INTO products (id,name,tag,art,description,sort) VALUES (?,?,?,?,?,?)");
-  const addV = db.prepare("INSERT INTO variants (id,product_id,label,grams,price) VALUES (?,?,?,?,?)");
-  db.transaction(() => {
-    addP.run("arabica", "Arabica coffee powder", "Ground coffee", "cherry",
-      "Ground from Arabica beans grown on our estate. Smooth and bright, made for filter coffee, pour-over and moka pots.", 1);
-    addV.run("arabica-500g", "arabica", "500 g", 500, 800);
-    addV.run("arabica-1kg", "arabica", "1 kg", 1000, 1500);
-    addP.run("pepper", "Black pepper", "Dried whole seeds", "pepper",
-      "Whole peppercorns from the vines on our estate, picked ripe and dried. Sharp, hot and full of aroma. Crush it fresh.", 2);
-    addV.run("pepper-500g", "pepper", "500 g", 500, 800);
-    addV.run("pepper-1kg", "pepper", "1 kg", 1000, 1500);
-  })();
-}
-
 db.exec(`
 CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
