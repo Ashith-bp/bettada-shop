@@ -28,7 +28,7 @@
   }
 
   var pages = {
-    home: function () { /* the home page is static: banner, short intro, trust strip, contact band */ },
+    home: function (cat) { $("catGrid").innerHTML = cat.categories.map(catCard).join(""); },
 
     shop: function (cat) {
       crumbs([["Home", "/"], ["Shop"]]);
