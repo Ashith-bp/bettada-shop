@@ -77,33 +77,5 @@ module.exports = {
         "Dark roasted for deep, earthy flavor and a thick, velvety crema.",
         "Built for those who love an intense, wake-up-call black coffee or a strong milk decoction."
       ] },
-
-    /* ---------- Bulk grades: price on request ---------- */
-    { id: "arabica-plantation-ab", address: "arabica-plantation-ab", collection: "arabica-coffee",
-      name: "Arabica Plantation A/B", tagline: ARABICA, label: BULK,
-      about: "Arabica Plantation A/B grades from our estate. Smooth body and rich aroma. Sun-dried and export quality, supplied in bulk across India." },
-    { id: "arabica-peaberry", address: "arabica-peaberry", collection: "arabica-coffee",
-      name: "Arabica Peaberry", tagline: ARABICA, label: BULK,
-      about: "Arabica Peaberry from our estate, the round single-bean grade. Smooth body and rich aroma. Sun-dried and export quality." },
-    { id: "arabica-cherry", address: "arabica-cherry", collection: "arabica-coffee",
-      name: "Arabica Cherry", tagline: ARABICA, label: BULK,
-      about: "Arabica Cherry from our estate. Smooth body and rich aroma. Sun-dried and export quality, supplied in bulk across India." },
-
-    { id: "robusta-cherry-ab", address: "robusta-cherry-ab", collection: "robusta-coffee",
-      name: "Robusta Cherry AB", tagline: ROBUSTA, label: BULK,
-      about: "Robusta Cherry AB from our estate. Strong body and bold taste. Sun-dried and export quality, supplied in bulk across India." },
-    { id: "robusta-kaapi-royale", address: "robusta-kaapi-royale", collection: "robusta-coffee",
-      name: "Robusta Kaapi Royale", tagline: ROBUSTA, label: BULK,
-      about: "Kaapi Royale Robusta from our estate. Strong body and bold taste. Sun-dried and export quality, supplied in bulk across India." },
-
-    { id: "pepper-mg1", address: "black-pepper-mg1", collection: "black-pepper",
-      name: "Black Pepper MG1", tagline: PEPPER, label: BULK,
-      about: "Malabar Garbled 1 (MG1) black pepper from our estate. Bold aroma and strong pungency. Sun-dried and export quality." },
-    { id: "pepper-tgseb", address: "black-pepper-tgseb", collection: "black-pepper",
-      name: "Black Pepper TGSEB", tagline: PEPPER, label: BULK,
-      about: "Tellicherry Garbled Special Extra Bold (TGSEB) black pepper from our estate. Bold aroma and strong pungency. Sun-dried and export quality." },
-    { id: "pepper-faq", address: "black-pepper-faq", collection: "black-pepper",
-      name: "Black Pepper FAQ", tagline: PEPPER, label: BULK,
-      about: "Fair Average Quality (FAQ) black pepper from our estate. Bold aroma and strong pungency. Sun-dried and export quality." }
   ]
 };
