@@ -28,11 +28,19 @@ A complete multi-page online shop for your estate's coffee and black pepper. Cus
 | Arabica Coffee | Plantation A/B, Peaberry, Cherry | Bulk, price on request |
 | Robusta Coffee | Cherry AB, Kaapi Royale | Bulk, price on request |
 
-Bulk grades start at 100 kg (change `bulkMinKg` in `server/config.js`). **I did not invent prices.** To sell any grade online, open `/admin.html`, then Prices and stock, and add a pack size and price under that product. The product page turns into a normal "add to cart" page straight away. Remove the last pack size and it goes back to "Price on request".
+Bulk grades start at 100 kg (change `bulkMinKg` in `server/config.js`). **I did not invent prices.** To sell any grade online, add `packs` to it in `server/catalogue.js`, or add a pack size and price in `/admin.html` under Prices and stock. The product page turns into a normal "add to cart" page straight away. Remove the last pack size and it goes back to "Price on request".
 
-### Adding a new product or collection
+### Changing the catalogue (add, remove, rename)
 
-Starting products live in `server/seed.js`. The seed only fills in what is missing, so your admin changes are never overwritten. To add a product, add a line to `NEW_PRODUCTS` (and a collection to `CATEGORIES` if needed), then restart the server. On a live server, restart after deploying.
+Everything about collections and products is in **one file: `server/catalogue.js`**. Open it. The top of the file explains it step by step.
+
+- **Remove a product:** delete its whole `{ ... },` block.
+- **Remove a collection:** delete its block, and delete or move every product inside it.
+- **Add a product or collection:** copy a block next to it and change the words.
+- **Sell a product online:** give it `packs: [["500 g", 500, 800]]` (name, grams, price). Leave `packs` out for "Price on request".
+- **Change a name, tagline, bullet point or starting price:** edit the words in the file.
+
+Save the file and restart the server (on Render, commit the file and it redeploys). If you make a mistake, the server refuses to start and tells you exactly what to fix. Products and collections show on the site in the same order as in the file. Prices you change in the admin page are kept; the price in the file only sets the starting price of a new pack.
 
 ### Photos
 
@@ -40,17 +48,15 @@ Drop JPG files into these places. No code changes are needed, just refresh the p
 
 | Photo | File name | Size |
 |---|---|---|
-| Home page banner picture (top of the home page, links to the shop) | `public/assets/banner-home.jpg` | about 2048 x 1118 |\n| Optional photo behind the green headline section | `public/assets/hero.jpg` | about 1600 x 900, dark or moody works best |
+| Home page banner picture (top of the home page, links to the shop) | `public/assets/banner-home.jpg` | about 2048 x 1118 |
+| Collection tile (tall picture on home and Collections) | `public/assets/collections/<collection address>.jpg`, for example `black-pepper.jpg` | 800 x 1000 |
+| Estate process pictures (home and About) | `public/assets/estate/plantation.jpg`, `washing.jpg`, `drying.jpg` | any size; shown 4:5 |
 | Arabica powder pouch | `public/assets/products/arabica-coffee-powder.jpg` | about 1000 x 750 |
 | Robusta powder pouch | `public/assets/products/robusta-coffee-powder.jpg` | about 1000 x 750 |
 | Black pepper pouch | `public/assets/products/black-pepper-whole.jpg` | about 1000 x 750 |
 | Any bulk grade | `public/assets/products/<its address>.jpg`, for example `arabica-peaberry.jpg` | about 1000 x 750 |
 
-Until a photo exists the site shows a drawing (and the plain green banner on the home page).
-
-### Product text
-
-The names, taglines and bullet points of the three powder and pepper products are in `server/seed.js` (the `RETAIL` list). Edit the text there and restart the server. Prices are never changed by this; set them in the admin page.
+Until a photo exists the site shows a drawing. The Robusta pouch picture is an edited copy of the Arabica pouch with the name changed; replace it with a real photo when you have one. Captions under the estate pictures are in `index.html` and `about.html`.
 
 ## 1. Run it on your computer (test mode)
 
@@ -100,7 +106,7 @@ Railway, Fly.io and a plain VPS work the same way. The disk holding `DATA_DIR` m
 - **Check every claim on the site is true for you.** The home and About pages say that batches are tested for moisture, bean size and purity, that coffee is roasted in small batches, that the coffee has no chicory or additives, and that you also source from partner planters in Chikkamagaluru. These come from the copy you supplied. Remove or change any line that is not accurate, because food claims can create legal problems.
 - **Grade descriptions:** `/grades` explains Plantation A/B, Peaberry, Cherry, Cherry AB, Kaapi Royale, MG1, TGSEB and FAQ in general terms. Read it and correct anything that does not match how you grade and sell. Add exact specifications (moisture, bean size, density) if you want to publish them.
 - **Harvest calendar:** the months on `/about` are typical guesses (Arabica Nov to Jan, Robusta Jan to Mar, pepper Dec to Mar). Edit `HARVEST` in `public/js/pages.js`.
-- **Policies:** read the shipping, refund, privacy and terms pages once. They are standard starting texts that promise dispatch in 2 to 4 working days, delivery in 3 to 7 working days, and damage reports within 48 hours. Change any promise you cannot keep, and have a lawyer review them. Cashfree checks that these pages exist when it verifies your business.
+- **Policies:** read the shipping, refund, privacy and terms pages once. They now follow the same terms as the competitor you chose: dispatch in 1 to 2 working days, delivery in 2 to 8 days, damage reports within 24 hours of delivery (photos and unboxing video), cancellation within 2 hours and before dispatch, refunds within 4 business days. Only promise what you can keep. Change any promise you cannot keep, and have a lawyer review them. Cashfree checks that these pages exist when it verifies your business.
 - Check delivery rates in `server/config.js` against what your courier really charges.
 - Add real photos for every product.
 
@@ -120,7 +126,8 @@ Open `server/config.js`. At the top you can change the shop name, phone, WhatsAp
 
 - `server.js`: web server, page routes, API routes, sitemap
 - `server/config.js`: business details, delivery rules, settings
-- `server/seed.js`: starting collections and products
+- `server/catalogue.js`: **your collections and products (the file you edit)**
+- `server/seed.js`: loads the catalogue into the database (do not edit)
 - `server/db.js`, `auth.js`, `cashfree.js`, `util.js`, `env.js`: database, accounts, payments, validation
 - `public/`: pages (`index.html`, `shop.html`, `collections.html`, `collection.html`, `product.html`, `bulk.html`, `grades.html`, `about.html`, `faq.html`, `contact.html`, checkout, account, order, admin, login and policy pages), `css/styles.css`, `js/` (`shared.js` is the header, footer, cart and helpers; `pages.js` runs the storefront pages) and `assets/`
 - `.env.example`: copy to `.env` and fill in

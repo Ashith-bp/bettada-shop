@@ -83,7 +83,12 @@ function catalog() {
   });
 }
 function categories() {
-  return db.prepare("SELECT * FROM categories ORDER BY sort, slug").all().map((c) => ({ slug: c.slug, name: c.name, art: c.art, blurb: c.blurb, description: c.description }));
+  return db.prepare("SELECT * FROM categories ORDER BY sort, slug").all().map((c) => {
+    /* A photo named <collection address>.jpg in public/assets/collections is picked up automatically. */
+    let image = "";
+    try { if (fs.existsSync(path.join(__dirname, "public", "assets", "collections", c.slug + ".jpg"))) image = "/assets/collections/" + c.slug + ".jpg"; } catch (e) { /* ignore */ }
+    return { slug: c.slug, name: c.name, art: c.art, blurb: c.blurb, description: c.description, image };
+  });
 }
 
 app.get("/api/catalog", (req, res) => {
