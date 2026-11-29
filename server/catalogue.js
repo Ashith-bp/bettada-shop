@@ -33,14 +33,6 @@ module.exports = {
       blurb: "Pure Arabica and Robusta coffee powder.",
       description: "Pure coffee powder from our Chikkamagaluru estate, with no chicory and no additives. Made for South Indian filter, French press and pour-over." },
 
-    { address: "arabica-coffee", name: "Arabica Coffee", picture: "cherry",
-      blurb: "Plantation A/B, Peaberry and Cherry grades.",
-      description: "Arabica grades from our estate in Chikkamagalur, with a smooth body and rich aroma. Sun-dried and export quality, supplied in bulk across India." },
-
-    { address: "robusta-coffee", name: "Robusta Coffee", picture: "bean",
-      blurb: "Cherry AB and Kaapi Royale grades.",
-      description: "Robusta grades from our estate with a strong body and bold taste. Sun-dried and export quality, supplied in bulk across India." },
-
     { address: "black-pepper", name: "Black Pepper", picture: "pepper",
       blurb: "Whole dried pepper, plus MG1, TGSEB and FAQ grades.",
       description: "Black pepper from the vines on our estate, with bold aroma and strong pungency. Buy a pack for your kitchen, or ask for a bulk quote on the MG1, TGSEB and FAQ grades." }
