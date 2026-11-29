@@ -117,6 +117,7 @@ addCol("products", "moq_kg", "INTEGER NOT NULL DEFAULT 0");      // minimum bulk
 addCol("enquiries", "business_type", "TEXT NOT NULL DEFAULT ''");
 addCol("enquiries", "gstin", "TEXT NOT NULL DEFAULT ''");
 addCol("enquiries", "state", "TEXT NOT NULL DEFAULT ''");
+addCol("enquiries", "country", "TEXT NOT NULL DEFAULT 'India'");
 db.exec(`
 CREATE TABLE IF NOT EXISTS categories (
   slug TEXT PRIMARY KEY,
