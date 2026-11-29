@@ -6,7 +6,7 @@ const env = process.env;
 
 module.exports = {
   /* ---------- Your business details (shown on the site, in policies and in the footer) ---------- */
-  brand: "Bettada Estate",
+  brand: "Malnad18 Global Trade",
   phone: "+91 96064 37298",
   phoneTel: "+919606437298",             // used for the tap-to-call link
   whatsapp: "919606437298",              // digits only, with country code. Powers every WhatsApp button

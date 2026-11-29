@@ -62,4 +62,5 @@ function orderId() {
   return "BE-" + id;
 }
 
-module.exports = { STATES, HttpError, fail, str, cleanPhone, cleanEmail, validAddress, shippingFor, orderId };
+const inr = (n) => "Rs " + Number(n).toLocaleString("en-IN");
+module.exports = { inr, STATES, HttpError, fail, str, cleanPhone, cleanEmail, validAddress, shippingFor, orderId };

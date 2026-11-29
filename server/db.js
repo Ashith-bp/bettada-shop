@@ -118,6 +118,28 @@ addCol("enquiries", "business_type", "TEXT NOT NULL DEFAULT ''");
 addCol("enquiries", "gstin", "TEXT NOT NULL DEFAULT ''");
 addCol("enquiries", "state", "TEXT NOT NULL DEFAULT ''");
 addCol("enquiries", "country", "TEXT NOT NULL DEFAULT 'India'");
+addCol("orders", "discount", "INTEGER NOT NULL DEFAULT 0");
+addCol("orders", "coupon", "TEXT NOT NULL DEFAULT ''");
+db.exec(`
+CREATE TABLE IF NOT EXISTS coupons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  kind TEXT NOT NULL,                       -- percent or fixed
+  value INTEGER NOT NULL,                   -- percent (1-100) or rupees
+  min_subtotal INTEGER NOT NULL DEFAULT 0,  -- order value needed
+  max_discount INTEGER NOT NULL DEFAULT 0,  -- cap in rupees for percent coupons, 0 = no cap
+  usage_limit INTEGER NOT NULL DEFAULT 0,   -- 0 = unlimited
+  used INTEGER NOT NULL DEFAULT 0,
+  expires_on TEXT NOT NULL DEFAULT '',      -- YYYY-MM-DD or empty
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS slabs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  min_subtotal INTEGER NOT NULL UNIQUE,
+  percent INTEGER NOT NULL
+);
+`);
 db.exec(`
 CREATE TABLE IF NOT EXISTS categories (
   slug TEXT PRIMARY KEY,
