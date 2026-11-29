@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Checkout | Bettada Estate</title>
+<title>Checkout | Malnad18 Global Trade</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#12301F">
 <link rel="icon" href="/assets/favicon.png" type="image/png">
@@ -40,6 +40,12 @@
         <h2>Your order</h2>
         <div id="sumLines"></div>
         <div class="sum-row"><span>Subtotal</span><span id="sumSub">₹0</span></div>
+        <div class="coupon-box">
+          <label for="couponCode">Coupon code</label>
+          <div class="coupon-row"><input id="couponCode" type="text" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="Enter code"><button type="button" class="btn light small" id="applyCoupon">Apply</button></div>
+          <p class="small" id="couponMsg" role="status"></p>
+        </div>
+        <div class="sum-row" id="sumDiscRow" hidden><span id="sumDiscLabel">Discount</span><span id="sumDisc">₹0</span></div>
         <div class="sum-row"><span>Delivery</span><span id="sumShip">Choose your state</span></div>
         <div class="sum-total"><span>Total</span><span id="sumTotal">₹0</span></div>
         <p class="small" id="sumHint"></p>
