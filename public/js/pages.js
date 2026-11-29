@@ -29,24 +29,9 @@
 
   var pages = {
     home: function (cat) {
-      var tag = "<h2>Today's prices</h2>";
-      cat.products.filter(function (p) { return p.mode === "buy"; }).forEach(function (p) {
-        tag += '<div class="tag-group"><h3>' + esc(p.name) + "</h3>";
-        p.variants.forEach(function (v) { tag += '<div class="tag-row"><span class="sz">' + esc(v.label) + '</span><span class="dots"></span><span class="pr">' + inr(v.price) + "</span></div>"; });
-        tag += "</div>";
-      });
-      $("priceTag").innerHTML = tag + '<p class="tag-foot">Free delivery above ' + inr(cat.freeAbove) + "</p>";
       $("catGrid").innerHTML = cat.categories.map(catCard).join("");
       var best = ["arabica-coffee-powder", "robusta-coffee-powder", "black-pepper-whole"].map(BE.productBySlug).filter(Boolean);
       grid($("featured"), best);
-      /* Banner photo: add public/assets/hero.jpg and it appears behind the headline. */
-      var im = new Image();
-      im.onload = function () {
-        var h = document.querySelector(".hero"); if (!h) return;
-        im.className = "hero-bg"; im.alt = ""; im.setAttribute("aria-hidden", "true");
-        h.insertBefore(im, h.firstChild); h.classList.add("has-photo");
-      };
-      im.src = "/assets/hero.jpg";
       $("bulkList").innerHTML = cat.products.filter(function (p) { return p.mode !== "buy" && p.moqKg >= cat.bulkMinKg; }).map(function (p) {
         return '<li style="color:var(--ink)"><b>' + esc(p.name) + "</b><span>" + esc(p.tagline) + '</span><a href="/products/' + esc(p.slug) + '">Ask for a price</a></li>';
       }).join("");

@@ -101,6 +101,7 @@
     return '<div class="pmedia m-' + BE.esc(p.art) + '">' + BE.art(p.art) + "</div>";
   };
   BE.categoryMedia = function (c) {
+    if (c.image) return '<div class="cat-photo"><img src="' + BE.esc(c.image) + '" alt="" width="800" height="1000" loading="lazy"></div>';
     var withPhoto = BE.productsIn(c.slug).filter(function (p) { return p.image; })[0];
     if (withPhoto) return '<div class="pmedia photo"><img src="' + BE.esc(withPhoto.image) + '" alt="" width="1000" height="750" loading="lazy"></div>';
     return '<div class="pmedia m-' + BE.esc(c.art) + '">' + BE.art(c.art) + "</div>";
@@ -180,11 +181,7 @@
     var subs = cat.categories.map(function (c) { return '<a href="/collections/' + BE.esc(c.slug) + '">' + BE.esc(c.name) + "</a>"; }).join("");
     return (
       (cat.testMode ? '<div class="testbar">Test mode. Payments on this site are simulated and no money is taken.</div>' : "") +
-      '<div class="infobar"><div class="wrap infobar-row">' +
-      '<span class="info-item info-loc">' + addressHtml(s, ", ") + "</span>" +
-      '<span class="info-links"><a href="tel:' + BE.esc(s.phoneTel) + '">Call ' + BE.esc(s.phone) + '</a>' +
-      '<a class="info-mail" href="mailto:' + BE.esc(s.email) + '">' + BE.esc(s.email) + "</a></span>" +
-      "</div></div>" +
+      '<div class="announce"><div class="wrap"><span>Free delivery across India above ' + BE.inr(cat.freeAbove) + '</span><a href="tel:' + BE.esc(s.phoneTel) + '">Call ' + BE.esc(s.phone) + "</a></div></div>" +
       '<header class="top"><div class="wrap top-row">' +
       '<a class="brand" href="/" aria-label="' + BE.esc(cat.brand) + ' home">' +
       '<img src="/assets/logo.png" alt="" width="46" height="46"><span>' + BE.esc(cat.brand) + "</span></a>" +
