@@ -139,12 +139,49 @@ function priceItems(items) {
   return { lines, subtotal, grams };
 }
 
+/* ---------- discounts: automatic slabs and coupon codes ---------- */
+function couponProblem(c, subtotal) {
+  if (!c || !c.active) return "That coupon code is not valid.";
+  if (c.expires_on && c.expires_on < new Date().toISOString().slice(0, 10)) return "That coupon has expired.";
+  if (c.usage_limit && c.used >= c.usage_limit) return "That coupon has been fully used.";
+  if (subtotal < c.min_subtotal) return "This coupon needs an order of " + U.inr(c.min_subtotal) + " or more.";
+  return "";
+}
+function couponAmount(c, subtotal) {
+  let d = c.kind === "percent" ? Math.floor(subtotal * c.value / 100) : c.value;
+  if (c.kind === "percent" && c.max_discount > 0) d = Math.min(d, c.max_discount);
+  return Math.max(0, Math.min(d, subtotal - 1));
+}
+/* The customer gets the better of the automatic slab and the coupon, never both. */
+function applyDiscount(subtotal, code) {
+  const out = { discount: 0, label: "", coupon: "", couponError: "", nextSlab: null };
+  const slabs = db.prepare("SELECT * FROM slabs ORDER BY min_subtotal").all();
+  let slab = null;
+  slabs.forEach((s) => { if (subtotal >= s.min_subtotal) slab = s; });
+  const slabAmt = slab ? Math.max(0, Math.min(Math.floor(subtotal * slab.percent / 100), subtotal - 1)) : 0;
+  const next = slabs.filter((s) => s.min_subtotal > subtotal)[0];
+  if (next) out.nextSlab = { minSubtotal: next.min_subtotal, percent: next.percent };
+  let cAmt = 0, c = null;
+  const cc = U.str(code, 30).toUpperCase();
+  if (cc) {
+    c = db.prepare("SELECT * FROM coupons WHERE code=?").get(cc);
+    const problem = couponProblem(c, subtotal);
+    if (problem) { out.couponError = problem; c = null; } else cAmt = couponAmount(c, subtotal);
+  }
+  if (c && cAmt >= slabAmt) { out.discount = cAmt; out.coupon = c.code; out.label = "Coupon " + c.code; }
+  else if (slabAmt > 0) { out.discount = slabAmt; out.label = slab.percent + "% off orders above " + U.inr(slab.min_subtotal); if (c) out.couponNote = "The automatic " + slab.percent + "% discount is better, so it was applied instead."; }
+  return out;
+}
+
 app.post("/api/quote", wrap(async (req, res) => {
   const r = priceItems(req.body && req.body.items);
   const state = U.str(req.body && req.body.state, 60);
   const known = U.STATES.indexOf(state) > -1;
-  const shipping = known ? U.shippingFor(state, r.subtotal, r.grams) : null;
-  res.json({ lines: r.lines, subtotal: r.subtotal, shipping, total: shipping == null ? null : r.subtotal + shipping, freeAbove: cfg.shipping.freeAbove });
+  const dc = applyDiscount(r.subtotal, req.body && req.body.coupon);
+  const after = r.subtotal - dc.discount;
+  const shipping = known ? U.shippingFor(state, after, r.grams) : null;
+  res.json({ lines: r.lines, subtotal: r.subtotal, discount: dc.discount, discountLabel: dc.label, coupon: dc.coupon, couponError: dc.couponError, couponNote: dc.couponNote || "", nextSlab: dc.nextSlab,
+    afterDiscount: after, shipping, total: shipping == null ? null : after + shipping, freeAbove: cfg.shipping.freeAbove });
 }));
 
 /* ---------- accounts ---------- */
@@ -230,7 +267,7 @@ function loadOrder(id) {
 }
 function publicOrder(o) {
   return {
-    id: o.id, status: o.status, subtotal: o.subtotal, shipping: o.shipping, total: o.total,
+    id: o.id, status: o.status, subtotal: o.subtotal, discount: o.discount || 0, coupon: o.coupon || "", shipping: o.shipping, total: o.total,
     name: o.name, phone: o.phone, email: o.email,
     address: { line1: o.line1, line2: o.line2, city: o.city, state: o.state, pincode: o.pincode },
     items: o.items.map((i) => ({ name: i.name, label: i.label, price: i.price, qty: i.qty })),
@@ -267,8 +304,9 @@ async function startPayment(order, req) {
 }
 
 function markPaid(o, paymentId) {
-  db.prepare("UPDATE orders SET status='paid', paid_at=datetime('now'), cf_payment_id=? WHERE id=? AND status IN ('pending_payment','payment_failed')")
+  const r = db.prepare("UPDATE orders SET status='paid', paid_at=datetime('now'), cf_payment_id=? WHERE id=? AND status IN ('pending_payment','payment_failed')")
     .run(paymentId || null, o.id);
+  if (r.changes && o.coupon) db.prepare("UPDATE coupons SET used = used + 1 WHERE code=?").run(o.coupon);
 }
 
 /* Ask Cashfree what really happened. This is the only place an order becomes 'paid' (besides the test-mode page). */
@@ -304,14 +342,16 @@ app.post("/api/orders", auth.limit("order", 20, 600000), wrap(async (req, res) =
   let email, userId = null;
   if (req.user) { email = req.user.email; userId = req.user.id; }
   else { email = U.cleanEmail(b.email); if (!email) throw fail(400, "Enter a valid email address so we can send you updates."); }
-  const shipping = U.shippingFor(a.state, r.subtotal, r.grams);
-  const total = r.subtotal + shipping;
+  const dc = applyDiscount(r.subtotal, b.coupon);
+  if (b.coupon && dc.couponError) throw fail(400, dc.couponError);
+  const shipping = U.shippingFor(a.state, r.subtotal - dc.discount, r.grams);
+  const total = r.subtotal - dc.discount + shipping;
   const id = U.orderId();
   const token = crypto.randomBytes(16).toString("hex");
   db.transaction(() => {
-    db.prepare(`INSERT INTO orders (id,access_token,user_id,email,name,phone,line1,line2,city,state,pincode,subtotal,shipping,total,notes)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-      .run(id, token, userId, email, a.name, a.phone, a.line1, a.line2, a.city, a.state, a.pincode, r.subtotal, shipping, total, U.str(b.notes, 300));
+    db.prepare(`INSERT INTO orders (id,access_token,user_id,email,name,phone,line1,line2,city,state,pincode,subtotal,shipping,total,notes,discount,coupon)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(id, token, userId, email, a.name, a.phone, a.line1, a.line2, a.city, a.state, a.pincode, r.subtotal, shipping, total, U.str(b.notes, 300), dc.discount, dc.coupon);
     const ins = db.prepare("INSERT INTO order_items (order_id,variant_id,name,label,price,grams,qty) VALUES (?,?,?,?,?,?,?)");
     r.lines.forEach((l) => ins.run(id, l.variantId, l.name, l.label, l.price, l.grams, l.qty));
     if (userId && b.saveAddress) {
@@ -462,6 +502,42 @@ admin.patch("/variants/:id", (req, res) => {
   if (!r.changes) throw fail(404, "Item not found.");
   res.json({ ok: true });
 });
+/* coupons and discount slabs */
+admin.get("/coupons", (req, res) => res.json({
+  coupons: db.prepare("SELECT * FROM coupons ORDER BY id DESC").all(),
+  slabs: db.prepare("SELECT * FROM slabs ORDER BY min_subtotal").all()
+}));
+admin.post("/coupons", (req, res) => {
+  const b = req.body || {};
+  const code = U.str(b.code, 30).toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+  const kind = b.kind === "fixed" ? "fixed" : b.kind === "percent" ? "percent" : "";
+  const value = Math.floor(Number(b.value)), min = Math.floor(Number(b.minSubtotal) || 0);
+  const cap = Math.floor(Number(b.maxDiscount) || 0), limit = Math.floor(Number(b.usageLimit) || 0);
+  const exp = U.str(b.expiresOn, 10);
+  if (code.length < 3) throw fail(400, "Enter a coupon code of at least 3 letters or numbers, for example WELCOME10.");
+  if (!kind) throw fail(400, "Choose percentage or fixed amount.");
+  if (kind === "percent" && !(value >= 1 && value <= 90)) throw fail(400, "A percentage coupon must be between 1 and 90.");
+  if (kind === "fixed" && !(value >= 1 && value <= 100000)) throw fail(400, "Enter the rupee value of the coupon.");
+  if (min < 0 || cap < 0 || limit < 0) throw fail(400, "Numbers cannot be negative.");
+  if (exp && !/^\d{4}-\d{2}-\d{2}$/.test(exp)) throw fail(400, "Enter the expiry date as YYYY-MM-DD, or leave it empty.");
+  if (db.prepare("SELECT id FROM coupons WHERE code=?").get(code)) throw fail(409, "A coupon with this code already exists.");
+  db.prepare("INSERT INTO coupons (code,kind,value,min_subtotal,max_discount,usage_limit,expires_on) VALUES (?,?,?,?,?,?,?)").run(code, kind, value, min, cap, limit, exp);
+  res.json({ ok: true });
+});
+admin.patch("/coupons/:id", (req, res) => {
+  const r = db.prepare("UPDATE coupons SET active=? WHERE id=?").run(req.body.active ? 1 : 0, Number(req.params.id));
+  if (!r.changes) throw fail(404, "Coupon not found.");
+  res.json({ ok: true });
+});
+admin.delete("/coupons/:id", (req, res) => { db.prepare("DELETE FROM coupons WHERE id=?").run(Number(req.params.id)); res.json({ ok: true }); });
+admin.post("/slabs", (req, res) => {
+  const min = Math.floor(Number(req.body.minSubtotal)), pct = Math.floor(Number(req.body.percent));
+  if (!(min >= 1 && min <= 10000000)) throw fail(400, "Enter the order value where the discount starts, in rupees.");
+  if (!(pct >= 1 && pct <= 90)) throw fail(400, "Enter a discount percentage between 1 and 90.");
+  db.prepare("INSERT INTO slabs (min_subtotal, percent) VALUES (?,?) ON CONFLICT(min_subtotal) DO UPDATE SET percent=excluded.percent").run(min, pct);
+  res.json({ ok: true });
+});
+admin.delete("/slabs/:id", (req, res) => { db.prepare("DELETE FROM slabs WHERE id=?").run(Number(req.params.id)); res.json({ ok: true }); });
 app.use("/api/admin", admin);
 
 /* ---------- pages ---------- */
@@ -497,15 +573,15 @@ const storeLd = (o) => ({ "@context": "https://schema.org", "@type": "Store", na
   telephone: cfg.phoneTel, email: cfg.email, address: addressObj(), areaServed: "IN" });
 
 const BRAND = cfg.brand;
+app.get("/grades", (req, res) => res.redirect(301, "/shop"));
 const STATIC_PAGES = {
   "/": ["index.html", BRAND + " | Pure Estate Coffee and Kalumenasu Black Pepper from Chikkamagaluru", "Pure Arabica and Robusta coffee powder and sun-dried Kalumenasu black pepper from our Chikkamagaluru estate. Buy online by the pack or order in bulk or for export worldwide."],
-  "/shop": ["shop.html", "Shop coffee and black pepper online | " + BRAND, "Browse Arabica coffee powder, Arabica and Robusta grades and black pepper from our Chikmagalur estate. Buy online or ask for a bulk price."],
+  "/shop": ["shop.html", "Shop coffee and black pepper online | " + BRAND, "Browse Arabica and Robusta coffee powder, parchment and cherry, and black pepper from the Western Ghats of India. Buy online or ask for a bulk price."],
   "/collections": ["collections.html", "Collections | " + BRAND, "Shop by category: coffee powders, Arabica coffee, Robusta coffee and black pepper from our estate in Chikmagalur."],
   "/bulk": ["bulk.html", "Bulk and export supply, India and worldwide | " + BRAND, "Sun-dried, export-quality Arabica and Robusta coffee beans, coffee powder and black pepper supplied in any quantity within India and worldwide. Send an enquiry for a quoted price."],
-  "/grades": ["grades.html", "Our grades: Arabica, Robusta and black pepper | " + BRAND, "Learn about Arabica Plantation A/B, Peaberry and Cherry, Robusta Cherry AB and Kaapi Royale, and black pepper MG1, TGSEB and FAQ."],
-  "/about": ["about.html", "Our estate in Chikmagalur | " + BRAND, "The story of Bettada Estate in Billenahalli, Chikkamagaluru, where we grow coffee and black pepper, dry it in the sun and pack it ourselves."],
+  "/about": ["about.html", "Our estate in Chikmagalur | " + BRAND, "The story of Malnad18 Global Trade in Billenahalli, Chikkamagaluru, where we grow coffee and black pepper, dry it in the sun and pack it ourselves."],
   "/faq": ["faq.html", "Questions and answers | " + BRAND, "Answers about ordering, payment, delivery, bulk orders and our coffee and pepper."],
-  "/contact": ["contact.html", "Contact us | " + BRAND, "Contact Bettada Estate by phone, WhatsApp or email, or find our estate address in Billenahalli, Chikkamagaluru, Karnataka."],
+  "/contact": ["contact.html", "Contact us | " + BRAND, "Contact Malnad18 Global Trade by phone, WhatsApp or email, or find our estate address in Billenahalli, Chikkamagaluru, Karnataka."],
   "/privacy": ["privacy.html", "Privacy policy | " + BRAND, "How " + BRAND + " collects and uses your information."],
   "/terms": ["terms.html", "Terms and conditions | " + BRAND, "The terms for buying from " + BRAND + "."],
   "/shipping-policy": ["shipping-policy.html", "Shipping and delivery | " + BRAND, "Delivery charges, dispatch and delivery times for orders from " + BRAND + "."],
