@@ -68,7 +68,7 @@
       $("enqTable").innerHTML = "<table><thead><tr><th>Date</th><th>Name</th><th>Contact</th><th>Wants</th><th>City and state</th><th>Business</th><th>Notes</th><th>Status</th></tr></thead><tbody>" +
         d.enquiries.map(function (q) {
           var o = ["new", "contacted", "closed"].map(function (s) { return '<option value="' + s + '"' + (q.status === s ? " selected" : "") + ">" + s.charAt(0).toUpperCase() + s.slice(1) + "</option>"; }).join("");
-          return "<tr><td>" + esc(BE.date(q.created_at)) + "</td><td>" + esc(q.name) + "</td><td>" + esc(q.phone) + (q.email ? "<br>" + esc(q.email) : "") + "</td><td>" + esc(q.product) + ", " + q.kg + " kg</td><td>" + esc(q.city) + (q.state ? ", " + esc(q.state) : "") + "</td><td>" + esc(q.business_type) + (q.gstin ? "<br>GST " + esc(q.gstin) : "") + "</td><td>" + esc(q.notes) + '</td><td><select data-enq="' + q.id + '" aria-label="Status">' + o + "</select></td></tr>";
+          return "<tr><td>" + esc(BE.date(q.created_at)) + "</td><td>" + esc(q.name) + "</td><td>" + esc(q.phone) + (q.email ? "<br>" + esc(q.email) : "") + "</td><td>" + esc(q.product) + ", " + q.kg + " kg</td><td>" + esc(q.city) + (q.state ? ", " + esc(q.state) : "") + (q.country && q.country !== "India" ? ", " + esc(q.country) : "") + "</td><td>" + esc(q.business_type) + (q.gstin ? "<br>GST " + esc(q.gstin) : "") + "</td><td>" + esc(q.notes) + '</td><td><select data-enq="' + q.id + '" aria-label="Status">' + o + "</select></td></tr>";
         }).join("") + "</tbody></table>";
     });
   }

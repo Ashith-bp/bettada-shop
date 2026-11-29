@@ -135,9 +135,10 @@
       '<label for="' + n + 'Phone">Mobile number<input id="' + n + 'Phone" type="tel" autocomplete="tel" inputmode="tel"></label></div>' +
       (full ? '<div class="two"><label for="' + n + 'Email">Email (optional)<input id="' + n + 'Email" type="email" autocomplete="email"></label>' +
         '<label for="' + n + 'Type">Your business<select id="' + n + 'Type">' + types + "</select></label></div>" : "") +
-      '<div class="two">' + prodSel + '<label for="' + n + 'Kg">Quantity in kg<input id="' + n + 'Kg" type="number" min="5" step="5" value="' + (opts.kg || cat.bulkMinKg) + '"></label></div>' +
+      '<div class="two">' + prodSel + '<label for="' + n + 'Kg">Quantity in kg<input id="' + n + 'Kg" type="number" min="1" step="1" value="' + (opts.kg || cat.bulkMinKg) + '"></label></div>' +
       '<div class="two"><label for="' + n + 'City">City to deliver to<input id="' + n + 'City" type="text" autocomplete="address-level2"></label>' +
-      '<label for="' + n + 'State">State<select id="' + n + 'State">' + states + "</select></label></div>" +
+      '<label for="' + n + 'Country">Country<input id="' + n + 'Country" type="text" value="India" autocomplete="country-name"></label></div>' +
+      '<div class="two"><label for="' + n + 'State">State (India only)<select id="' + n + 'State">' + states + "</select></label><span></span></div>" +
       (full ? '<label for="' + n + 'Gst">GST number (optional)<input id="' + n + 'Gst" type="text" maxlength="15" autocomplete="off"></label>' : "") +
       '<label for="' + n + 'Notes">Anything else<textarea id="' + n + 'Notes" rows="3" placeholder="How often, how it should be packed, when you need it"></textarea></label>' +
       '<p class="error" id="' + n + 'Err" role="alert"></p>' +
@@ -149,7 +150,7 @@
     function waText() {
       var t = "Hello " + cat.brand + ", I would like a price for " + v("Prod") + ", " + (v("Kg") || "?") + " kg.";
       if (v("Name").trim()) t += "\nName: " + v("Name").trim();
-      if (v("City").trim()) t += "\nDeliver to: " + v("City").trim() + (v("State") ? ", " + v("State") : "");
+      if (v("City").trim()) t += "\nDeliver to: " + v("City").trim() + (v("State") ? ", " + v("State") : "") + (v("Country").trim() && v("Country").trim().toLowerCase() !== "india" ? ", " + v("Country").trim() : "");
       return t;
     }
     function refresh() { BE.$(n + "Wa").setAttribute("href", BE.wa(waText())); }
@@ -158,7 +159,7 @@
     host.querySelector("form").addEventListener("submit", function (e) {
       e.preventDefault();
       BE.$(n + "Err").textContent = ""; BE.$(n + "Done").hidden = true; BE.$(n + "Btn").disabled = true;
-      BE.api("/api/enquiries", { method: "POST", body: { name: v("Name"), phone: v("Phone"), email: v("Email"), businessType: v("Type"), product: v("Prod"), kg: v("Kg"), city: v("City"), state: v("State"), gstin: v("Gst"), notes: v("Notes") } })
+      BE.api("/api/enquiries", { method: "POST", body: { name: v("Name"), phone: v("Phone"), email: v("Email"), businessType: v("Type"), product: v("Prod"), kg: v("Kg"), city: v("City"), state: v("State"), country: v("Country"), gstin: v("Gst"), notes: v("Notes") } })
         .then(function () { BE.$(n + "Done").hidden = false; ["Name", "Phone", "Email", "City", "Gst", "Notes"].forEach(function (k) { var el = BE.$(n + k); if (el) el.value = ""; }); })
         .catch(function (err) { BE.$(n + "Err").textContent = err.message; })
         .then(function () { BE.$(n + "Btn").disabled = false; });
@@ -205,7 +206,7 @@
       '<footer class="band roast site-foot"><div class="wrap">' +
       '<div class="foot-grid">' +
       '<div class="foot-brand"><div class="foot-logo"><img src="/assets/logo.png" alt="" width="64" height="64"><b>' + BE.esc(cat.brand) + "</b></div>" +
-      "<p>Coffee and black pepper grown, sun-dried and packed on our estate in Chikkamagalur, Karnataka. Sold by the pack and in bulk across India.</p></div>" +
+      "<p>Coffee and black pepper grown, sun-dried and packed on our estate in Chikkamagalur, Karnataka. Sold by the pack across India, and in bulk and for export worldwide.</p></div>" +
       '<div><h3>Shop</h3><ul>' + shop + '<li><a href="/shop">All products</a></li></ul></div>' +
       '<div><h3>Company</h3><ul><li><a href="/about">About our estate</a></li><li><a href="/grades">Our grades</a></li><li><a href="/bulk">Bulk and export</a></li><li><a href="/faq">Questions and answers</a></li><li><a href="/contact">Contact us</a></li><li><a href="/account.html">Track your order</a></li></ul></div>' +
       '<div><h3>Policies</h3><ul><li><a href="/shipping-policy">Shipping and delivery</a></li><li><a href="/refund-policy">Refunds and cancellations</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/terms">Terms and conditions</a></li></ul></div>' +

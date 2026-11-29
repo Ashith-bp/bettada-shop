@@ -35,6 +35,7 @@
       $("bulkList").innerHTML = cat.products.filter(function (p) { return p.mode !== "buy" && p.moqKg >= cat.bulkMinKg; }).map(function (p) {
         return '<li style="color:var(--ink)"><b>' + esc(p.name) + "</b><span>" + esc(p.tagline) + '</span><a href="/products/' + esc(p.slug) + '">Ask for a price</a></li>';
       }).join("");
+      if (!$("bulkList").children.length) { $("bulkList").hidden = true; }
     },
 
     shop: function (cat) {
@@ -147,7 +148,6 @@
 
     bulk: function (cat) {
       crumbs([["Home", "/"], ["Bulk and export"]]);
-      grid($("grid"), cat.products.filter(function (p) { return p.mode !== "buy" && p.moqKg >= cat.bulkMinKg; }));
       var pre = new URLSearchParams(location.search).get("product");
       BE.enquiryForm($("enqHost"), { full: true, pickProduct: true, product: pre || "Several products", kg: cat.bulkMinKg });
     },
