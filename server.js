@@ -366,19 +366,25 @@ app.get("/api/me/orders", auth.requireUser, (req, res) => {
 /* ---------- bulk enquiries ---------- */
 app.post("/api/enquiries", auth.limit("enq", 6, 3600000), wrap(async (req, res) => {
   const b = req.body || {};
-  const name = U.str(b.name, 80), phone = U.cleanPhone(b.phone);
+  const name = U.str(b.name, 80);
+  const country = U.str(b.country, 60) || "India";
+  const inIndia = country.toLowerCase() === "india";
+  /* Indian buyers: 10 digit mobile. Overseas buyers: any international number (7 to 15 digits). */
+  let phone = null;
+  if (inIndia) phone = U.cleanPhone(b.phone);
+  else { const d = String(b.phone || "").replace(/[^\d]/g, ""); if (d.length >= 7 && d.length <= 15) phone = (String(b.phone).trim().startsWith("+") ? "+" : "") + d; }
   const email = b.email ? U.cleanEmail(b.email) : "";
   const kg = Math.floor(Number(b.kg));
   const state = U.str(b.state, 60), btype = U.str(b.businessType, 40), gstin = U.str(b.gstin, 15).toUpperCase();
   if (name.length < 2) throw fail(400, "Enter your name or business name.");
-  if (!phone) throw fail(400, "Enter a valid 10 digit mobile number.");
+  if (!phone) throw fail(400, inIndia ? "Enter a valid 10 digit mobile number." : "Enter your phone number with country code, for example +971 50 123 4567.");
   if (b.email && !email) throw fail(400, "That email address does not look right.");
-  if (!(kg >= 5 && kg <= 100000)) throw fail(400, "Enter the quantity in kilos (at least 5).");
-  if (state && U.STATES.indexOf(state) < 0) throw fail(400, "Choose your state from the list.");
+  if (!(kg >= 1 && kg <= 1000000)) throw fail(400, "Enter the quantity in kilos (1 or more).");
+  if (inIndia && state && U.STATES.indexOf(state) < 0) throw fail(400, "Choose your state from the list.");
   if (btype && BUSINESS_TYPES.indexOf(btype) < 0) throw fail(400, "Choose a business type from the list.");
   if (gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) throw fail(400, "That GST number does not look right. It has 15 letters and digits. Leave it empty if you do not have one.");
-  db.prepare("INSERT INTO enquiries (name,phone,email,product,kg,city,notes,business_type,gstin,state) VALUES (?,?,?,?,?,?,?,?,?,?)")
-    .run(name, phone, email, U.str(b.product, 80), kg, U.str(b.city, 80), U.str(b.notes, 500), btype, gstin, state);
+  db.prepare("INSERT INTO enquiries (name,phone,email,product,kg,city,notes,business_type,gstin,state,country) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+    .run(name, phone, email, U.str(b.product, 80), kg, U.str(b.city, 80), U.str(b.notes, 500), btype, gstin, inIndia ? state : "", country);
   res.json({ ok: true });
 }));
 
@@ -487,15 +493,15 @@ function sendPage(req, res, file, meta) {
 }
 const addressObj = () => ({ "@type": "PostalAddress", streetAddress: cfg.addressLines[0], addressLocality: "Chikkamagaluru", addressRegion: "Karnataka", postalCode: "577133", addressCountry: "IN" });
 const storeLd = (o) => ({ "@context": "https://schema.org", "@type": "Store", name: cfg.brand, url: o, image: o + "/assets/og-image.jpg", logo: o + "/assets/logo.png",
-  description: "Arabica and Robusta coffee and black pepper grown on our estate in Chikkamagaluru, Karnataka. Sold by the pack and in bulk across India.",
+  description: "Arabica and Robusta coffee and black pepper grown on our estate in Chikkamagaluru, Karnataka. Sold by the pack across India, and in bulk and for export worldwide.",
   telephone: cfg.phoneTel, email: cfg.email, address: addressObj(), areaServed: "IN" });
 
 const BRAND = cfg.brand;
 const STATIC_PAGES = {
-  "/": ["index.html", BRAND + " | Pure Estate Coffee and Kalumenasu Black Pepper from Chikkamagaluru", "Pure Arabica and Robusta coffee powder and sun-dried Kalumenasu black pepper from our Chikkamagaluru estate. Buy online by the pack or order in bulk across India."],
+  "/": ["index.html", BRAND + " | Pure Estate Coffee and Kalumenasu Black Pepper from Chikkamagaluru", "Pure Arabica and Robusta coffee powder and sun-dried Kalumenasu black pepper from our Chikkamagaluru estate. Buy online by the pack or order in bulk or for export worldwide."],
   "/shop": ["shop.html", "Shop coffee and black pepper online | " + BRAND, "Browse Arabica coffee powder, Arabica and Robusta grades and black pepper from our Chikmagalur estate. Buy online or ask for a bulk price."],
   "/collections": ["collections.html", "Collections | " + BRAND, "Shop by category: coffee powders, Arabica coffee, Robusta coffee and black pepper from our estate in Chikmagalur."],
-  "/bulk": ["bulk.html", "Bulk and export supply across India | " + BRAND, "Sun-dried, export-quality Arabica, Robusta and black pepper (MG1, TGSEB, FAQ) supplied in bulk across India. Send an enquiry for a price."],
+  "/bulk": ["bulk.html", "Bulk and export supply, India and worldwide | " + BRAND, "Sun-dried, export-quality Arabica and Robusta coffee beans, coffee powder and black pepper supplied in any quantity within India and worldwide. Send an enquiry for a quoted price."],
   "/grades": ["grades.html", "Our grades: Arabica, Robusta and black pepper | " + BRAND, "Learn about Arabica Plantation A/B, Peaberry and Cherry, Robusta Cherry AB and Kaapi Royale, and black pepper MG1, TGSEB and FAQ."],
   "/about": ["about.html", "Our estate in Chikmagalur | " + BRAND, "The story of Bettada Estate in Billenahalli, Chikkamagaluru, where we grow coffee and black pepper, dry it in the sun and pack it ourselves."],
   "/faq": ["faq.html", "Questions and answers | " + BRAND, "Answers about ordering, payment, delivery, bulk orders and our coffee and pepper."],
