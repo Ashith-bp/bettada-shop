@@ -1,9 +1,9 @@
 (function () {
   "use strict";
   var $ = BE.$, esc = BE.esc, inr = BE.inr;
-  var tabs = ["Orders", "Enq", "Msg", "Prices"];
-  var ids = { Orders: "tOrders", Enq: "tEnq", Msg: "tMsg", Prices: "tPrices" };
-  var panels = { Orders: "pOrders", Enq: "pEnq", Msg: "pMsg", Prices: "pPrices" };
+  var tabs = ["Orders", "Enq", "Msg", "Prices", "Coupons"];
+  var ids = { Orders: "tOrders", Enq: "tEnq", Msg: "tMsg", Prices: "tPrices", Coupons: "tCoupons" };
+  var panels = { Orders: "pOrders", Enq: "pEnq", Msg: "pMsg", Prices: "pPrices", Coupons: "pCoupons" };
 
   function tab(name) {
     tabs.forEach(function (n) {
@@ -13,6 +13,7 @@
     if (name === "Enq") loadEnq();
     if (name === "Msg") loadMsg();
     if (name === "Prices") loadPrices();
+    if (name === "Coupons") loadCoupons();
   }
   tabs.forEach(function (n) { $(ids[n]).addEventListener("click", function () { tab(n); }); });
 
@@ -38,6 +39,7 @@
       '<p class="muted">' + esc(BE.date(o.createdAt)) + " · " + esc(o.name) + " · " + esc(o.phone) + " · " + esc(o.email) + "</p>" +
       "<p>" + esc(BE.addressText(o.address)) + "</p>" +
       '<ul class="order-items">' + items + "</ul>" +
+      (o.discount ? '<div class="sum-row"><span>Discount' + (o.coupon ? " (" + esc(o.coupon) + ")" : "") + '</span><span>-' + inr(o.discount) + "</span></div>" : "") + 
       '<div class="sum-row"><span>Delivery</span><span>' + (o.shipping ? inr(o.shipping) : "Free") + '</span></div><div class="sum-row"><b>Total</b><b>' + inr(o.total) + "</b></div>" +
       (canUpdate || o.status === "pending_payment" || o.status === "payment_failed" ? '<div class="admin-controls">' +
         '<label>Status<select data-f="status">' + opts + "</select></label>" +
@@ -131,5 +133,53 @@
     if (!r.user.isAdmin) { $("adminGate").innerHTML = '<div class="card"><h2>This page is for the store owner</h2><p>You are logged in as ' + esc(r.user.email) + ", which is not the owner account.</p></div>"; return; }
     $("adminGate").hidden = true; $("adminApp").hidden = false;
     loadStats(); loadOrders();
+  });
+
+  /* ---------- coupons and discount slabs ---------- */
+  function loadCoupons() {
+    BE.api("/api/admin/coupons").then(function (d) {
+      var slabRows = d.slabs.map(function (s) {
+        return '<tr data-slab="' + s.id + '"><td>' + inr(s.min_subtotal) + " and above</td><td>" + s.percent + '% off</td><td><button type="button" class="btn light small" data-delslab>Remove</button></td></tr>';
+      }).join("");
+      var rows = d.coupons.map(function (c) {
+        var val = c.kind === "percent" ? c.value + "%" + (c.max_discount ? " (max " + inr(c.max_discount) + ")" : "") : inr(c.value);
+        return '<tr data-coupon="' + c.id + '"><td><b>' + esc(c.code) + "</b></td><td>" + val + "</td><td>" + (c.min_subtotal ? inr(c.min_subtotal) : "None") + "</td><td>" + (c.expires_on ? esc(c.expires_on) : "No expiry") + "</td><td>" + c.used + (c.usage_limit ? " / " + c.usage_limit : "") + '</td><td><label class="check"><input type="checkbox" data-active' + (c.active ? " checked" : "") + '> Active</label></td><td><button type="button" class="btn light small" data-delcoupon>Delete</button></td></tr>';
+      }).join("");
+      $("couponPanel").innerHTML =
+        '<section class="card" style="margin-bottom:18px"><h3>Automatic discount slabs</h3><p class="small">Customers get a percentage off automatically when their cart reaches these amounts. A customer gets the better of the slab and a coupon, never both.</p>' +
+        (slabRows ? '<div class="table-scroll"><table><thead><tr><th>Cart value</th><th>Discount</th><th></th></tr></thead><tbody>' + slabRows + "</tbody></table></div>" : '<p class="muted">No slabs yet.</p>') +
+        '<div class="admin-controls" id="slabForm" style="margin-top:12px"><label>Cart value from (₹)<input type="number" min="1" data-s="min" placeholder="2000"></label><label>Discount (%)<input type="number" min="1" max="90" data-s="pct" placeholder="5"></label><button type="button" class="btn cherry small" id="addSlab">Add slab</button></div><p class="small" id="slabMsg" role="status"></p></section>' +
+        '<section class="card"><h3>Coupon codes</h3>' +
+        (rows ? '<div class="table-scroll"><table><thead><tr><th>Code</th><th>Value</th><th>Minimum order</th><th>Expires</th><th>Used</th><th>Status</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>" : '<p class="muted">No coupons yet.</p>') +
+        '<h4 style="margin-top:18px">Create a coupon</h4><div class="admin-controls" id="coupForm">' +
+        '<label>Code<input type="text" data-c="code" maxlength="30" placeholder="WELCOME10"></label>' +
+        '<label>Type<select data-c="kind"><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount (₹)</option></select></label>' +
+        '<label>Value<input type="number" min="1" data-c="value" placeholder="10"></label>' +
+        '<label>Minimum order (₹, optional)<input type="number" min="0" data-c="min" placeholder="1000"></label>' +
+        '<label>Maximum discount (₹, optional, for % coupons)<input type="number" min="0" data-c="cap" placeholder="500"></label>' +
+        '<label>Uses allowed (optional)<input type="number" min="0" data-c="limit" placeholder="100"></label>' +
+        '<label>Expires on (optional)<input type="date" data-c="exp"></label>' +
+        '<button type="button" class="btn cherry small" id="addCoupon">Create coupon</button></div><p class="small" id="coupMsg" role="status"></p></section>';
+    });
+  }
+  $("couponPanel").addEventListener("click", function (e) {
+    var t = e.target;
+    function cv(k) { return $("coupForm").querySelector("[data-c=" + k + "]").value; }
+    if (t.id === "addCoupon") {
+      BE.api("/api/admin/coupons", { method: "POST", body: { code: cv("code"), kind: cv("kind"), value: cv("value"), minSubtotal: cv("min"), maxDiscount: cv("cap"), usageLimit: cv("limit"), expiresOn: cv("exp") } })
+        .then(loadCoupons).catch(function (x) { $("coupMsg").textContent = x.message; });
+    } else if (t.id === "addSlab") {
+      var f = $("slabForm");
+      BE.api("/api/admin/slabs", { method: "POST", body: { minSubtotal: f.querySelector("[data-s=min]").value, percent: f.querySelector("[data-s=pct]").value } })
+        .then(loadCoupons).catch(function (x) { $("slabMsg").textContent = x.message; });
+    } else if (t.hasAttribute("data-delslab")) {
+      BE.api("/api/admin/slabs/" + t.closest("tr").getAttribute("data-slab"), { method: "DELETE" }).then(loadCoupons);
+    } else if (t.hasAttribute("data-delcoupon")) {
+      if (t.getAttribute("data-sure") !== "1") { t.setAttribute("data-sure", "1"); t.textContent = "Click again to delete"; return; }
+      BE.api("/api/admin/coupons/" + t.closest("tr").getAttribute("data-coupon"), { method: "DELETE" }).then(loadCoupons);
+    }
+  });
+  $("couponPanel").addEventListener("change", function (e) {
+    if (e.target.hasAttribute("data-active")) BE.api("/api/admin/coupons/" + e.target.closest("tr").getAttribute("data-coupon"), { method: "PATCH", body: { active: e.target.checked } });
   });
 })();

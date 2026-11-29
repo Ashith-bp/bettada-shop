@@ -32,7 +32,7 @@
       $("catGrid").innerHTML = cat.categories.map(catCard).join("");
       var best = ["arabica-coffee-powder", "robusta-coffee-powder", "black-pepper-whole"].map(BE.productBySlug).filter(Boolean);
       grid($("featured"), best);
-      $("bulkList").innerHTML = cat.products.filter(function (p) { return p.mode !== "buy" && p.moqKg >= cat.bulkMinKg; }).map(function (p) {
+      $("bulkList").innerHTML = cat.products.filter(function (p) { return p.mode !== "buy"; }).map(function (p) {
         return '<li style="color:var(--ink)"><b>' + esc(p.name) + "</b><span>" + esc(p.tagline) + '</span><a href="/products/' + esc(p.slug) + '">Ask for a price</a></li>';
       }).join("");
       if (!$("bulkList").children.length) { $("bulkList").hidden = true; }

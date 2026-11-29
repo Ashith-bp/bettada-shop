@@ -25,6 +25,7 @@
       '<div class="status-hero"><h1>' + esc(head) + '</h1><p><span class="pill ' + esc(o.status) + '">' + esc(BE.statusLabel(o.status)) + "</span> Order <b>" + esc(o.id) + "</b></p>" + note + "</div>" +
       '<div class="card" style="margin-top:24px"><ul class="order-items">' + items + "</ul>" +
       '<div class="sum-row"><span>Subtotal</span><span>' + inr(o.subtotal) + "</span></div>" +
+      (o.discount ? '<div class="sum-row"><span>Discount' + (o.coupon ? " (" + esc(o.coupon) + ")" : "") + '</span><span>-' + inr(o.discount) + "</span></div>" : "") + 
       '<div class="sum-row"><span>Delivery</span><span>' + (o.shipping ? inr(o.shipping) : "Free") + "</span></div>" +
       '<div class="sum-total"><span>Total</span><span>' + inr(o.total) + "</span></div>" +
       '<p class="muted">Delivering to ' + esc(o.name) + ", " + esc(BE.addressText(o.address)) + ". Mobile " + esc(o.phone) + ".</p>" +

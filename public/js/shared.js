@@ -189,7 +189,7 @@
       '<nav class="menu" id="mainMenu" aria-label="Main">' +
       navLink("/shop", "Shop", /^\/(shop|products)/) +
       '<div class="has-sub">' + navLink("/collections", "Collections", /^\/collections/) + '<div class="sub">' + subs + '<a href="/collections">All collections</a></div></div>' +
-      navLink("/bulk", "Bulk and export") + navLink("/grades", "Our grades") + navLink("/about", "About") + navLink("/contact", "Contact", /^\/contact/) + acctMobile + "</nav>" +
+      navLink("/bulk", "Bulk and export") + navLink("/about", "About") + navLink("/contact", "Contact", /^\/contact/) + acctMobile + "</nav>" +
       '<div class="top-actions">' + acct + (user && user.isAdmin ? '<a href="/admin.html" class="acct">Admin</a>' : "") +
       '<button type="button" class="cart-btn" id="openCart" aria-haspopup="dialog">Cart <span class="count" id="cartCount">0</span></button>' +
       '<button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainMenu">Menu</button></div>' +
@@ -208,7 +208,7 @@
       '<div class="foot-brand"><div class="foot-logo"><img src="/assets/logo.png" alt="" width="64" height="64"><b>' + BE.esc(cat.brand) + "</b></div>" +
       "<p>Coffee and black pepper grown, sun-dried and packed on our estate in Chikkamagalur, Karnataka. Sold by the pack across India, and in bulk and for export worldwide.</p></div>" +
       '<div><h3>Shop</h3><ul>' + shop + '<li><a href="/shop">All products</a></li></ul></div>' +
-      '<div><h3>Company</h3><ul><li><a href="/about">About our estate</a></li><li><a href="/grades">Our grades</a></li><li><a href="/bulk">Bulk and export</a></li><li><a href="/faq">Questions and answers</a></li><li><a href="/contact">Contact us</a></li><li><a href="/account.html">Track your order</a></li></ul></div>' +
+      '<div><h3>Company</h3><ul><li><a href="/about">About our estate</a></li><li><a href="/bulk">Bulk and export</a></li><li><a href="/faq">Questions and answers</a></li><li><a href="/contact">Contact us</a></li><li><a href="/account.html">Track your order</a></li></ul></div>' +
       '<div><h3>Policies</h3><ul><li><a href="/shipping-policy">Shipping and delivery</a></li><li><a href="/refund-policy">Refunds and cancellations</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/terms">Terms and conditions</a></li></ul></div>' +
       '<div><h3>Contact</h3><address><p>' + addressHtml(s) + '</p>' +
       '<p><a href="tel:' + BE.esc(s.phoneTel) + '">' + BE.esc(s.phone) + '</a></p>' +

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   var $ = BE.$, esc = BE.esc, inr = BE.inr;
-  var quote = null, saved = [], pickedId = "new";
+  var quote = null, saved = [], pickedId = "new", couponCode = "";
 
   function contactHtml(user) {
     if (user) return '<p>Signed in as <b>' + esc(user.name) + "</b> (" + esc(user.email) + '). Order updates go to this email.</p>';
@@ -31,21 +31,29 @@
     var a = getAddress();
     var items = BE.cart.items();
     if (!items.length) { location.reload(); return; }
-    BE.api("/api/quote", { method: "POST", body: { items: items, state: a.state } }).then(function (q) {
+    BE.api("/api/quote", { method: "POST", body: { items: items, state: a.state, coupon: couponCode } }).then(function (q) {
       quote = q;
       $("sumLines").innerHTML = q.lines.map(function (l) {
         return '<div class="sum-line"><span>' + esc(l.name) + ", " + esc(l.label) + " x " + l.qty + "</span><span>" + inr(l.amount) + "</span></div>";
       }).join("");
       $("sumSub").textContent = inr(q.subtotal);
+      $("sumDiscRow").hidden = !q.discount;
+      if (q.discount) { $("sumDiscLabel").textContent = q.discountLabel || "Discount"; $("sumDisc").textContent = "-" + inr(q.discount); }
+      var cm = q.couponError || q.couponNote || "";
+      if (q.coupon) cm = "Coupon " + q.coupon + " applied.";
+      else if (!cm && q.nextSlab) cm = "Spend " + inr(q.nextSlab.minSubtotal - q.subtotal) + " more to get " + q.nextSlab.percent + "% off.";
+      $("couponMsg").textContent = cm;
+      $("couponMsg").className = "small" + (q.couponError ? " error" : "");
+      if (q.couponError) couponCode = "";
       if (q.shipping == null) {
         $("sumShip").textContent = "Choose your state";
-        $("sumTotal").textContent = inr(q.subtotal);
-        var left = q.freeAbove - q.subtotal;
+        $("sumTotal").textContent = inr(q.afterDiscount);
+        var left = q.freeAbove - q.afterDiscount;
         $("sumHint").textContent = left > 0 ? "Add " + inr(left) + " more for free delivery." : "Your order gets free delivery.";
       } else {
         $("sumShip").textContent = q.shipping ? inr(q.shipping) : "Free";
         $("sumTotal").textContent = inr(q.total);
-        $("sumHint").textContent = q.shipping ? "Add " + inr(q.freeAbove - q.subtotal) + " more for free delivery." : "";
+        $("sumHint").textContent = q.shipping ? "Add " + inr(q.freeAbove - q.afterDiscount) + " more for free delivery." : "";
       }
     }).catch(function (e) { $("coError").textContent = e.message; });
   }
@@ -67,13 +75,15 @@
     $("savedAddrs").addEventListener("change", function (e) { pickedId = e.target.value; renderSaved(); refreshQuote(); });
     $("cState").addEventListener("change", refreshQuote);
     document.addEventListener("cart-change", refreshQuote);
+    $("applyCoupon").addEventListener("click", function () { couponCode = $("couponCode").value.trim(); refreshQuote(); });
+    $("couponCode").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("applyCoupon").click(); } });
   }).catch(function () {});
 
   var paying = false;
   $("payBtn").addEventListener("click", function () {
     if (paying) return;
     $("coError").textContent = "";
-    var body = { items: BE.cart.items(), address: getAddress(), notes: $("coNotes").value, saveAddress: !!($("saveAddr") && $("saveAddr").checked && pickedId === "new") };
+    var body = { coupon: couponCode, items: BE.cart.items(), address: getAddress(), notes: $("coNotes").value, saveAddress: !!($("saveAddr") && $("saveAddr").checked && pickedId === "new") };
     if (!BE.user) body.email = ($("coEmail") || {}).value;
     paying = true; $("payBtn").disabled = true; $("payBtn").textContent = "Starting payment...";
     BE.api("/api/orders", { method: "POST", body: body }).then(function (r) {

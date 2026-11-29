@@ -16,6 +16,7 @@
     return '<article class="order-card"><div class="order-top"><b>Order ' + esc(o.id) + '</b><span class="pill ' + esc(o.status) + '">' + esc(BE.statusLabel(o.status)) + "</span></div>" +
       '<p class="muted">Placed on ' + esc(BE.date(o.createdAt)) + "</p>" +
       '<ul class="order-items">' + items + "</ul>" +
+      (o.discount ? '<div class="sum-row"><span>Discount' + (o.coupon ? " (" + esc(o.coupon) + ")" : "") + '</span><span>-' + inr(o.discount) + "</span></div>" : "") + 
       '<div class="sum-row"><span>Delivery</span><span>' + (o.shipping ? inr(o.shipping) : "Free") + "</span></div>" +
       '<div class="sum-row"><b>Total</b><b>' + inr(o.total) + "</b></div>" +
       (o.tracking ? '<p><b>Tracking:</b> ' + esc(o.tracking) + "</p>" : "") +
