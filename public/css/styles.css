@@ -671,3 +671,20 @@ header.top :focus-visible { outline-color: var(--ink); }
 .proc-grid img { height: auto; flex: none; }
 .cat-photo img { height: 100%; }
 @media (max-width: 720px) { .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .cat-card h3 { font-size: 0.74rem; } .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .pcard-foot { flex-direction: column; } }
+.coupon-box { margin: 14px 0 6px; display: grid; gap: 6px; }
+.coupon-row { display: flex; gap: 8px; }
+.coupon-row input { flex: 1; min-width: 0; text-transform: uppercase; }
+/* home hero banner */
+.hero-banner { position: relative; isolation: isolate; min-height: clamp(480px, 74vh, 760px); display: grid; place-items: center; text-align: center; color: #fff; overflow: hidden; background: #1a120d; }
+.hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; z-index: -2; }
+.hero-banner::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at center, rgba(12,8,5,0.55) 0%, rgba(12,8,5,0.72) 100%); }
+.hero-inner { padding-block: 72px; display: grid; justify-items: center; gap: 14px; }
+.hero-kicker { font-size: 0.8rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600; max-width: 40ch; }
+.hero-banner h1 { font-size: clamp(2.4rem, 7vw, 5rem); font-weight: 600; letter-spacing: -0.015em; line-height: 1.04; }
+.hero-sub { font-size: clamp(1.05rem, 2.2vw, 1.4rem); opacity: 0.92; max-width: 40ch; }
+.hero-cta { margin-top: 18px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn.white { background: #fff; color: var(--ink); border-color: #fff; }
+.btn.white:hover { background: transparent; color: #fff; }
+.btn.ghost-white { background: transparent; color: #fff; border-color: #fff; }
+.btn.ghost-white:hover { background: #fff; color: var(--ink); }
+.estate-grid { grid-template-columns: minmax(0, 1fr); }
