@@ -10,7 +10,7 @@ module.exports = {
   phone: "+91 96064 37298",
   phoneTel: "+919606437298",             // used for the tap-to-call link
   whatsapp: "919606437298",              // digits only, with country code. Powers every WhatsApp button
-  email: "bettadaestater@gmail.com",
+  email: "malnad18cfe@gmail.com",
   addressLines: ["Billenahalli, KR Pete", "Chikkamagalur, Karnataka 577133"],
   mapsQuery: "Billenahalli KR Pete Chikkamagalur 577133",
   fssai: "",                             // your FSSAI licence number, shown in the footer once filled in
