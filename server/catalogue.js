@@ -45,7 +45,7 @@ module.exports = {
   products: [
     /* ---------- ARABICA ---------- */
     { id: "arabica", address: "arabica-coffee-powder", collection: "arabica-coffee",
-      name: "Arabica Coffee Powder (with Chicory)", tagline: "Smooth, Aromatic & Low Acidity", label: "Ground coffee",
+      name: "Arabica Coffee Powder", tagline: "Smooth, Aromatic & Low Acidity", label: "Ground coffee",
       about: "Arabica coffee powder with chicory added, smooth and aromatic.",
       points: [
         "Made from Arabica coffee (Coffea arabica) grown in the Western Ghats of India.",
@@ -74,7 +74,7 @@ module.exports = {
 
     /* ---------- ROBUSTA ---------- */
     { id: "robusta-powder", address: "robusta-coffee-powder", collection: "robusta-coffee", minKg: 1,
-      name: "Robusta Coffee Powder (with Chicory)", tagline: "Bold, Strong & Full-Bodied", label: "Ground coffee",
+      name: "Robusta Coffee Powder", tagline: "Bold, Strong & Full-Bodied", label: "Ground coffee",
       about: "Robusta coffee powder with chicory added, bold and strong.",
       points: [
         "Sourced from dense, low-elevation Malnad estates for a maximum caffeine kick.",
