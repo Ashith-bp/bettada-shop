@@ -114,6 +114,8 @@ addCol("products", "category", "TEXT NOT NULL DEFAULT ''");
 addCol("products", "mode", "TEXT NOT NULL DEFAULT 'buy'");      // buy = sold online by pack, quote = bulk grade, price on request
 addCol("products", "tagline", "TEXT NOT NULL DEFAULT ''");
 addCol("products", "moq_kg", "INTEGER NOT NULL DEFAULT 0");      // minimum bulk order in kg
+db.exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')");
+addCol("orders", "pay_method", "TEXT NOT NULL DEFAULT 'online'");   // online (Cashfree) or bank (bank transfer)
 addCol("enquiries", "business_type", "TEXT NOT NULL DEFAULT ''");
 addCol("enquiries", "gstin", "TEXT NOT NULL DEFAULT ''");
 addCol("enquiries", "state", "TEXT NOT NULL DEFAULT ''");

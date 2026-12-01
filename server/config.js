@@ -26,6 +26,18 @@ module.exports = {
     mode: env.CASHFREE_ENV === "production" ? "production" : "sandbox"
   },
 
+  /* ---------- Bank transfer details (shown to customers who choose "Bank transfer" at checkout) ----------
+     Fill these in. The Bank transfer option only appears once the account number is filled in. */
+  bank: {
+    accountName: env.BANK_ACCOUNT_NAME || "",     // for example "Malnad18 Global Trade"
+    accountNumber: env.BANK_ACCOUNT_NUMBER || "",
+    ifsc: env.BANK_IFSC || "",
+    bankName: env.BANK_NAME || "",
+    branch: env.BANK_BRANCH || "",
+    accountType: env.BANK_ACCOUNT_TYPE || "Current",
+    upi: env.BANK_UPI || ""                       // optional UPI ID, for example name@bank
+  },
+
   admin: { email: (env.ADMIN_EMAIL || "").toLowerCase(), password: env.ADMIN_PASSWORD || "" },
 
   /* ---------- Delivery rules ---------- */
