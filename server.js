@@ -265,8 +265,28 @@ function loadOrder(id) {
   o.items = db.prepare("SELECT * FROM order_items WHERE order_id=?").all(id);
   return o;
 }
+const BANK_FIELDS = ["accountName", "accountNumber", "ifsc", "bankName", "branch", "accountType", "upi"];
+function bankSettings() {   // what is saved in the admin page wins; otherwise the Render settings
+  const row = db.prepare("SELECT value FROM settings WHERE key='bank'").get();
+  let b = null;
+  if (row) { try { b = JSON.parse(row.value); } catch (e) { b = null; } }
+  if (!b) b = Object.assign({ enabled: true }, cfg.bank || {});
+  const out = { enabled: b.enabled !== false };
+  BANK_FIELDS.forEach((k) => { out[k] = String(b[k] || ""); });
+  return out;
+}
+function bankInfo() {
+  const b = bankSettings();
+  if (!b.enabled || !b.accountNumber) return null;
+  const out = {}; BANK_FIELDS.forEach((k) => { out[k] = b[k]; });
+  return out;
+}
+app.get("/api/payment-options", (req, res) => { res.json({ online: cf.configured() || cf.isMock(), bank: !!bankInfo() }); });
+
 function publicOrder(o) {
   return {
+    payMethod: o.pay_method || "online",
+    bank: o.status === "awaiting_transfer" ? bankInfo() : null,
     id: o.id, status: o.status, subtotal: o.subtotal, discount: o.discount || 0, coupon: o.coupon || "", shipping: o.shipping, total: o.total,
     name: o.name, phone: o.phone, email: o.email,
     address: { line1: o.line1, line2: o.line2, city: o.city, state: o.state, pincode: o.pincode },
@@ -304,7 +324,7 @@ async function startPayment(order, req) {
 }
 
 function markPaid(o, paymentId) {
-  const r = db.prepare("UPDATE orders SET status='paid', paid_at=datetime('now'), cf_payment_id=? WHERE id=? AND status IN ('pending_payment','payment_failed')")
+  const r = db.prepare("UPDATE orders SET status='paid', paid_at=datetime('now'), cf_payment_id=? WHERE id=? AND status IN ('pending_payment','payment_failed','awaiting_transfer')")
     .run(paymentId || null, o.id);
   if (r.changes && o.coupon) db.prepare("UPDATE coupons SET used = used + 1 WHERE code=?").run(o.coupon);
 }
@@ -336,7 +356,9 @@ async function syncPayment(o) {
 
 app.post("/api/orders", auth.limit("order", 20, 600000), wrap(async (req, res) => {
   const b = req.body || {};
-  if (!cf.configured() && !cf.isMock()) throw fail(503, "Online payment is not switched on yet. Please try again later.");
+  const viaBank = b.method === "bank";
+  if (viaBank && !bankInfo()) throw fail(400, "Bank transfer is not available right now. Please choose online payment.");
+  if (!viaBank && !cf.configured() && !cf.isMock()) throw fail(503, "Online payment is not switched on yet. Please try again later.");
   const r = priceItems(b.items);
   const a = U.validAddress(b.address);
   let email, userId = null;
@@ -349,9 +371,9 @@ app.post("/api/orders", auth.limit("order", 20, 600000), wrap(async (req, res) =
   const id = U.orderId();
   const token = crypto.randomBytes(16).toString("hex");
   db.transaction(() => {
-    db.prepare(`INSERT INTO orders (id,access_token,user_id,email,name,phone,line1,line2,city,state,pincode,subtotal,shipping,total,notes,discount,coupon)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-      .run(id, token, userId, email, a.name, a.phone, a.line1, a.line2, a.city, a.state, a.pincode, r.subtotal, shipping, total, U.str(b.notes, 300), dc.discount, dc.coupon);
+    db.prepare(`INSERT INTO orders (id,access_token,user_id,email,name,phone,line1,line2,city,state,pincode,subtotal,shipping,total,notes,discount,coupon,pay_method,status)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(id, token, userId, email, a.name, a.phone, a.line1, a.line2, a.city, a.state, a.pincode, r.subtotal, shipping, total, U.str(b.notes, 300), dc.discount, dc.coupon, viaBank ? "bank" : "online", viaBank ? "awaiting_transfer" : "pending_payment");
     const ins = db.prepare("INSERT INTO order_items (order_id,variant_id,name,label,price,grams,qty) VALUES (?,?,?,?,?,?,?)");
     r.lines.forEach((l) => ins.run(id, l.variantId, l.name, l.label, l.price, l.grams, l.qty));
     if (userId && b.saveAddress) {
@@ -360,6 +382,7 @@ app.post("/api/orders", auth.limit("order", 20, 600000), wrap(async (req, res) =
         .run(userId, a.name, a.phone, a.line1, a.line2, a.city, a.state, a.pincode, has === 0 ? 1 : 0);
     }
   })();
+  if (viaBank) return res.json({ orderId: id, token, mode: "bank", orderUrl: "/order.html?id=" + id + "&t=" + token });
   let pay;
   try { pay = await startPayment(loadOrder(id), req); }
   catch (e) {
@@ -382,7 +405,7 @@ app.post("/api/orders/:id/verify", wrap(async (req, res) => {
 app.post("/api/orders/:id/pay", auth.limit("order", 20, 600000), wrap(async (req, res) => {
   const o = getOrderFor(req, req.body && req.body.t);
   const synced = await syncPayment(o);
-  if (synced.status !== "pending_payment" && synced.status !== "payment_failed") throw fail(409, "This order is already paid.");
+  if (synced.status !== "pending_payment" && synced.status !== "payment_failed") throw fail(409, synced.status === "awaiting_transfer" ? "This order is waiting for your bank transfer." : "This order is already paid.");
   let pay;
   try { pay = await startPayment(loadOrder(o.id), req); }
   catch (e) { console.error("Cashfree retry failed:", e.message); throw fail(502, "We could not start the payment. Please try again in a minute."); }
@@ -457,9 +480,13 @@ admin.patch("/orders/:id", wrap(async (req, res) => {
   if (!o) throw fail(404, "Order not found.");
   const status = U.str(req.body.status, 20);
   const tracking = U.str(req.body.tracking, 120);
-  const allowed = ["packed", "shipped", "delivered", "cancelled"];
+  const allowed = ["awaiting_transfer", "paid", "packed", "shipped", "delivered", "cancelled"];
   if (allowed.indexOf(status) < 0) throw fail(400, "Choose a valid status.");
-  const unpaid = o.status === "pending_payment" || o.status === "payment_failed";
+  if (status === o.status && o.status === "awaiting_transfer") { db.prepare("UPDATE orders SET tracking=? WHERE id=?").run(tracking, o.id); return res.json({ ok: true }); }
+  if (o.status === "awaiting_transfer" && status === "paid") { markPaid(o, "BANK-" + Date.now()); db.prepare("UPDATE orders SET tracking=? WHERE id=?").run(tracking, o.id); return res.json({ ok: true }); }
+  if (status === "awaiting_transfer") throw fail(400, "Choose a valid status.");
+  if (status === "paid") throw fail(400, "Only a bank-transfer order that is waiting for money can be marked as paid.");
+  const unpaid = o.status === "pending_payment" || o.status === "payment_failed" || o.status === "awaiting_transfer";
   if (unpaid && status !== "cancelled") throw fail(400, "This order has not been paid yet.");
   db.prepare("UPDATE orders SET status=?, tracking=? WHERE id=?").run(status, tracking, o.id);
   res.json({ ok: true });
@@ -503,6 +530,17 @@ admin.patch("/variants/:id", (req, res) => {
   res.json({ ok: true });
 });
 /* coupons and discount slabs */
+admin.get("/bank", (req, res) => res.json({ bank: bankSettings() }));
+admin.put("/bank", wrap(async (req, res) => {
+  const b = req.body || {};
+  const out = { enabled: b.enabled !== false };
+  BANK_FIELDS.forEach((k) => { out[k] = U.str(b[k], 120).trim(); });
+  out.accountNumber = out.accountNumber.replace(/[^A-Za-z0-9 -]/g, "");
+  out.ifsc = out.ifsc.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (out.enabled && (!out.accountNumber || !out.accountName)) throw fail(400, "Enter the account name and account number, or untick the option to hide bank transfer.");
+  db.prepare("INSERT INTO settings (key,value) VALUES ('bank',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(out));
+  res.json({ bank: bankSettings() });
+}));
 admin.get("/coupons", (req, res) => res.json({
   coupons: db.prepare("SELECT * FROM coupons ORDER BY id DESC").all(),
   slabs: db.prepare("SELECT * FROM slabs ORDER BY min_subtotal").all()
