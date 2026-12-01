@@ -27,6 +27,7 @@
         <button type="button" role="tab" id="tMsg" aria-selected="false">Messages</button>
         <button type="button" role="tab" id="tPrices" aria-selected="false">Prices and stock</button>
         <button type="button" role="tab" id="tCoupons" aria-selected="false">Coupons</button>
+        <button type="button" role="tab" id="tBank" aria-selected="false">Bank details</button>
       </div>
       <section class="tabpanel" id="pOrders">
         <div class="admin-controls">
@@ -37,6 +38,7 @@
               <option value="packed">Packed</option>
               <option value="shipped">Shipped</option>
               <option value="delivered">Delivered</option>
+              <option value="awaiting_transfer">Waiting for bank transfer</option>
               <option value="pending_payment">Waiting for payment</option>
               <option value="payment_failed">Payment not completed</option>
               <option value="cancelled">Cancelled</option>
@@ -49,6 +51,7 @@
       <section class="tabpanel" id="pMsg" hidden><div class="table-scroll" id="msgTable"></div></section>
       <section class="tabpanel" id="pPrices" hidden><div class="table-scroll" id="priceTable"></div></section>
       <section class="tabpanel" id="pCoupons" hidden><div id="couponPanel"></div></section>
+      <section class="tabpanel" id="pBank" hidden><div id="bankPanel"></div></section>
     </div>
   </div>
 </main>

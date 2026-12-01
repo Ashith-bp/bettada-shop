@@ -49,9 +49,14 @@
         <div class="sum-row"><span>Delivery</span><span id="sumShip">Choose your state</span></div>
         <div class="sum-total"><span>Total</span><span id="sumTotal">₹0</span></div>
         <p class="small" id="sumHint"></p>
+        <fieldset class="pay-methods" id="payMethods" hidden>
+          <legend>Payment method</legend>
+          <label class="check"><input type="radio" name="payMethod" value="online" checked> Pay online (UPI, card or netbanking)</label>
+          <label class="check"><input type="radio" name="payMethod" value="bank"> Bank transfer (NEFT, IMPS or UPI to our account)</label>
+        </fieldset>
         <p class="error" id="coError" role="alert"></p>
         <button type="button" class="btn cherry full" id="payBtn">Pay securely</button>
-        <p class="small">You pay on Cashfree's secure page with UPI, card or netbanking. We never see your card details.</p>
+        <p class="small" id="payNote">You pay on Cashfree's secure page with UPI, card or netbanking. We never see your card details.</p>
       </aside>
     </div>
   </div>
