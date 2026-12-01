@@ -156,6 +156,8 @@
         BE.api("/api/admin/bank", { method: "PUT", body: body }).then(function () { $("bankOk").hidden = false; })
           .catch(function (e) { $("bankErr").textContent = e.message; });
       });
+    }).catch(function (e) {
+      $("bankPanel").innerHTML = '<section class="card"><h3>Bank details could not load</h3><p class="error">' + esc(e.message || "Unknown error") + '</p><p class="small">If this says "Not found", the new server.js has not been uploaded yet.</p></section>';
     });
   }
 
