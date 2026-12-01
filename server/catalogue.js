@@ -30,12 +30,12 @@ const QUOTE = "Price on request";
 module.exports = {
   collections: [
     { address: "arabica-coffee", name: "Arabica Coffee", picture: "cherry",
-      blurb: "Arabica powder, parchment and cherry.",
-      description: "Arabica coffee from the Western Ghats of India, as ground powder, parchment and cherry. Buy powder by the pack, or ask us for a quote on parchment and cherry in any quantity, in India and worldwide." },
+      blurb: "Powder with chicory, parchment and cherry.",
+      description: "Arabica coffee (Coffea arabica) from the Western Ghats of India: powder with chicory added, parchment and cherry. Buy powder by the pack, or ask us for a quote on any product in any quantity, in India and worldwide." },
 
     { address: "robusta-coffee", name: "Robusta Coffee", picture: "bean",
-      blurb: "Robusta powder, parchment and cherry.",
-      description: "Robusta coffee from the Western Ghats of India, as ground powder, parchment and cherry. Ask us for a quote in any quantity, in India and worldwide." },
+      blurb: "Powder with chicory, parchment and cherry.",
+      description: "Robusta coffee from the Western Ghats of India: powder with chicory added, parchment and cherry. Ask us for a quote in any quantity, in India and worldwide." },
 
     { address: "black-pepper", name: "Black Pepper", picture: "pepper",
       blurb: "Black pepper (Piper nigrum), sun-dried.",
@@ -45,20 +45,20 @@ module.exports = {
   products: [
     /* ---------- ARABICA ---------- */
     { id: "arabica", address: "arabica-coffee-powder", collection: "arabica-coffee",
-      name: "Arabica Coffee Powder", tagline: "Smooth, Aromatic & Low Acidity", label: "Ground coffee",
-      about: "Pure Arabica coffee powder, smooth and aromatic.",
+      name: "Arabica Coffee Powder (with Chicory)", tagline: "Smooth, Aromatic & Low Acidity", label: "Ground coffee",
+      about: "Arabica coffee powder with chicory added, smooth and aromatic.",
       points: [
-        "Hand-picked ripe Arabica cherries from high-altitude Chikkamagaluru estates.",
+        "Made from Arabica coffee (Coffea arabica) grown in the Western Ghats of India.",
         "Medium-dark roasted for chocolatey, nutty notes and a rich aroma.",
-        "100% pure coffee, zero chicory, zero additives. Ideal for South Indian filter, French press and pour-over."
+        "Arabica coffee powder with chicory added, for a thick, traditional filter-coffee body. Ideal for South Indian filter coffee."
       ],
       packs: [["500 g", 500, 800], ["1 kg", 1000, 1500]] },
 
     { id: "arabica-parchment", address: "arabica-parchment", collection: "arabica-coffee", minKg: 1,
-      name: "Arabica Parchment", tagline: ARABICA, label: QUOTE,
+      name: "Arabica Parchment (Coffea arabica)", tagline: ARABICA, label: QUOTE,
       about: "Arabica parchment coffee from our estate, supplied in any quantity at a quoted price.",
       points: [
-        "Arabica coffee beans in parchment, dried on the estate.",
+        "Arabica (Coffea arabica) coffee beans in parchment, dried at origin.",
         "Supplied in any quantity, within India and worldwide.",
         "Send us the quantity and destination and we reply with a quoted price."
       ] },
@@ -67,26 +67,26 @@ module.exports = {
       name: "Arabica Cherry", tagline: ARABICA, label: QUOTE,
       about: "Dried Arabica coffee cherry from our estate, supplied in any quantity at a quoted price.",
       points: [
-        "Arabica coffee cherry, sun-dried on the estate.",
+        "Arabica (Coffea arabica) coffee cherry, sun-dried at origin.",
         "Supplied in any quantity, within India and worldwide.",
         "Send us the quantity and destination and we reply with a quoted price."
       ] },
 
     /* ---------- ROBUSTA ---------- */
     { id: "robusta-powder", address: "robusta-coffee-powder", collection: "robusta-coffee", minKg: 1,
-      name: "Robusta Coffee Powder", tagline: "Bold, Strong & Full-Bodied", label: "Ground coffee",
-      about: "Pure Robusta coffee powder, bold and strong.",
+      name: "Robusta Coffee Powder (with Chicory)", tagline: "Bold, Strong & Full-Bodied", label: "Ground coffee",
+      about: "Robusta coffee powder with chicory added, bold and strong.",
       points: [
         "Sourced from dense, low-elevation Malnad estates for a maximum caffeine kick.",
         "Dark roasted for deep, earthy flavor and a thick, velvety crema.",
-        "Built for those who love an intense, wake-up-call black coffee or a strong milk decoction."
+        "Robusta coffee powder with chicory added. Built for those who love an intense, strong filter coffee or milk decoction."
       ] },
 
     { id: "robusta-parchment", address: "robusta-parchment", collection: "robusta-coffee", minKg: 1,
       name: "Robusta Parchment", tagline: ROBUSTA, label: QUOTE,
       about: "Robusta parchment coffee from our estate, supplied in any quantity at a quoted price.",
       points: [
-        "Robusta coffee beans in parchment, dried on the estate.",
+        "Robusta (Coffea canephora) coffee beans in parchment, dried at origin.",
         "Supplied in any quantity, within India and worldwide.",
         "Send us the quantity and destination and we reply with a quoted price."
       ] },
@@ -95,7 +95,7 @@ module.exports = {
       name: "Robusta Cherry", tagline: ROBUSTA, label: QUOTE,
       about: "Dried Robusta coffee cherry from our estate, supplied in any quantity at a quoted price.",
       points: [
-        "Robusta coffee cherry, sun-dried on the estate.",
+        "Robusta (Coffea canephora) coffee cherry, sun-dried at origin.",
         "Supplied in any quantity, within India and worldwide.",
         "Send us the quantity and destination and we reply with a quoted price."
       ] },
