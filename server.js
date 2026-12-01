@@ -664,7 +664,10 @@ app.get("/sitemap.xml", (req, res) => {
     urls.map((u) => "  <url><loc>" + o + u + "</loc></url>").join("\n") + "\n</urlset>\n");
 });
 app.get("/healthz", (req, res) => res.send("ok"));
-app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"], maxAge: cfg.isProduction ? "1h" : 0 }));
+app.use(express.static(path.join(__dirname, "public"), {
+  extensions: ["html"], maxAge: cfg.isProduction ? "1h" : 0,
+  setHeaders: (res, file) => { if (/\.(js|css|html)$/.test(file)) res.setHeader("Cache-Control", "no-cache"); }   // pages and code always check for the newest version
+}));
 app.use((req, res) => {
   if (req.path.indexOf("/api/") === 0) return res.status(404).json({ error: "Not found." });
   res.status(404).sendFile(path.join(__dirname, "public", "404.html"));
