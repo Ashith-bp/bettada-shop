@@ -280,7 +280,7 @@ footer.band { padding-block: 56px 64px; }
 .order-top b { font-family: var(--display); font-weight: 400; font-size: 1.3rem; }
 .pill { display: inline-block; padding: 4px 12px; border-radius: 99px; font-weight: 600; font-size: 0.85rem; background: var(--sage); color: var(--ink); }
 .pill.paid, .pill.packed, .pill.shipped, .pill.delivered { background: #D5EBD9; color: #123A22; }
-.pill.pending_payment { background: #F6E7B8; color: #4D3A06; }
+.pill.awaiting_transfer, .pill.pending_payment { background: #F6E7B8; color: #4D3A06; }
 .pill.payment_failed, .pill.cancelled { background: #F7D9D5; color: #5B1610; }
 .order-items { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .order-items li { display: flex; justify-content: space-between; gap: 14px; }
@@ -712,3 +712,13 @@ header.top :focus-visible { outline-color: var(--ink); }
 .who p { color: var(--muted); }
 .who .btn { justify-self: start; margin-top: 6px; }
 @media (max-width: 880px) { .facts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .facts-grid > div:nth-child(3) { border-left: 0; } .facts-grid > div:nth-child(n+3) { border-top: 1px solid var(--line); } .range-grid, .who-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* bank transfer */
+.pay-methods { border: 0; padding: 0; margin: 14px 0 6px; display: grid; gap: 8px; }
+.pay-methods legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+.bank-card { margin-top: 24px; }
+.bank-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+.bank-table th { text-align: left; font-weight: 500; color: #666; padding: 8px 12px 8px 0; width: 38%; vertical-align: top; }
+.bank-table td { font-weight: 600; padding: 8px 0; word-break: break-all; }
+.bank-table tr + tr { border-top: 1px solid rgba(0,0,0,.1); }
+#bankPanel .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 16px 0; }
