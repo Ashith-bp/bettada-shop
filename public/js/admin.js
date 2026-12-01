@@ -1,9 +1,9 @@
 (function () {
   "use strict";
   var $ = BE.$, esc = BE.esc, inr = BE.inr;
-  var tabs = ["Orders", "Enq", "Msg", "Prices", "Coupons"];
-  var ids = { Orders: "tOrders", Enq: "tEnq", Msg: "tMsg", Prices: "tPrices", Coupons: "tCoupons" };
-  var panels = { Orders: "pOrders", Enq: "pEnq", Msg: "pMsg", Prices: "pPrices", Coupons: "pCoupons" };
+  var tabs = ["Orders", "Enq", "Msg", "Prices", "Coupons", "Bank"];
+  var ids = { Orders: "tOrders", Enq: "tEnq", Msg: "tMsg", Prices: "tPrices", Coupons: "tCoupons", Bank: "tBank" };
+  var panels = { Orders: "pOrders", Enq: "pEnq", Msg: "pMsg", Prices: "pPrices", Coupons: "pCoupons", Bank: "pBank" };
 
   function tab(name) {
     tabs.forEach(function (n) {
@@ -14,6 +14,7 @@
     if (name === "Msg") loadMsg();
     if (name === "Prices") loadPrices();
     if (name === "Coupons") loadCoupons();
+    if (name === "Bank") loadBank();
   }
   tabs.forEach(function (n) { $(ids[n]).addEventListener("click", function () { tab(n); }); });
 
@@ -32,16 +33,17 @@
   function orderCard(o) {
     var items = o.items.map(function (i) { return "<li><span>" + esc(i.name) + ", " + esc(i.label) + " x " + i.qty + "</span><span>" + inr(i.price * i.qty) + "</span></li>"; }).join("");
     var canUpdate = ["paid", "packed", "shipped", "delivered"].indexOf(o.status) > -1;
-    var opts = ["packed", "shipped", "delivered", "cancelled"].map(function (s) {
-      return '<option value="' + s + '"' + (o.status === s ? " selected" : "") + ">" + BE.statusLabel(s) + "</option>";
+    var awaiting = o.status === "awaiting_transfer";
+    var opts = (awaiting ? ["awaiting_transfer", "paid"] : []).concat(["packed", "shipped", "delivered", "cancelled"]).map(function (s) {
+      return '<option value="' + s + '"' + (o.status === s ? " selected" : "") + ">" + (s === "paid" && awaiting ? "Payment received in bank" : BE.statusLabel(s)) + "</option>";
     }).join("");
     return '<article class="order-card" data-id="' + esc(o.id) + '"><div class="order-top"><b>' + esc(o.id) + '</b><span class="pill ' + esc(o.status) + '">' + esc(BE.statusLabel(o.status)) + "</span></div>" +
-      '<p class="muted">' + esc(BE.date(o.createdAt)) + " · " + esc(o.name) + " · " + esc(o.phone) + " · " + esc(o.email) + "</p>" +
+      '<p class="muted">' + esc(BE.date(o.createdAt)) + (o.payMethod === "bank" ? " · Bank transfer" : "") + " · " + esc(o.name) + " · " + esc(o.phone) + " · " + esc(o.email) + "</p>" +
       "<p>" + esc(BE.addressText(o.address)) + "</p>" +
       '<ul class="order-items">' + items + "</ul>" +
       (o.discount ? '<div class="sum-row"><span>Discount' + (o.coupon ? " (" + esc(o.coupon) + ")" : "") + '</span><span>-' + inr(o.discount) + "</span></div>" : "") + 
       '<div class="sum-row"><span>Delivery</span><span>' + (o.shipping ? inr(o.shipping) : "Free") + '</span></div><div class="sum-row"><b>Total</b><b>' + inr(o.total) + "</b></div>" +
-      (canUpdate || o.status === "pending_payment" || o.status === "payment_failed" ? '<div class="admin-controls">' +
+      (canUpdate || o.status === "pending_payment" || o.status === "payment_failed" || awaiting ? '<div class="admin-controls">' +
         '<label>Status<select data-f="status">' + opts + "</select></label>" +
         '<label class="grow">Tracking number or courier note<input type="text" data-f="tracking" maxlength="120" value="' + esc(o.tracking) + '"></label>' +
         '<button type="button" class="btn forest-btn small" data-save>Save</button></div>' +
@@ -136,6 +138,27 @@
   });
 
   /* ---------- coupons and discount slabs ---------- */
+  function loadBank() {
+    BE.api("/api/admin/bank").then(function (d) {
+      var b = d.bank;
+      function f(k, label, ph) { return '<label>' + label + '<input type="text" data-b="' + k + '" maxlength="120" value="' + esc(b[k]) + '" placeholder="' + esc(ph || "") + '"></label>'; }
+      $("bankPanel").innerHTML = '<section class="card"><h3>Bank transfer details</h3>' +
+        '<p class="small">These details are shown to customers who choose Bank transfer at checkout, on their order page. Changes apply straight away.</p>' +
+        '<label class="check"><input type="checkbox" data-b="enabled"' + (b.enabled ? " checked" : "") + '> Offer bank transfer at checkout</label>' +
+        '<div class="form-grid">' + f("accountName", "Account name", "Malnad18 Global Trade") + f("accountNumber", "Account number") + f("ifsc", "IFSC code") +
+        f("bankName", "Bank name") + f("branch", "Branch") + f("accountType", "Account type", "Current or Savings") + f("upi", "UPI ID (optional)", "name@bank") + "</div>" +
+        '<p class="error" id="bankErr" role="alert"></p><p class="notice good" id="bankOk" hidden>Saved. Customers now see these details.</p>' +
+        '<button type="button" class="btn forest-btn" id="bankSave">Save bank details</button></section>';
+      $("bankSave").addEventListener("click", function () {
+        var body = {};
+        $("bankPanel").querySelectorAll("[data-b]").forEach(function (el) { body[el.getAttribute("data-b")] = el.type === "checkbox" ? el.checked : el.value; });
+        $("bankErr").textContent = ""; $("bankOk").hidden = true;
+        BE.api("/api/admin/bank", { method: "PUT", body: body }).then(function () { $("bankOk").hidden = false; })
+          .catch(function (e) { $("bankErr").textContent = e.message; });
+      });
+    });
+  }
+
   function loadCoupons() {
     BE.api("/api/admin/coupons").then(function (d) {
       var slabRows = d.slabs.map(function (s) {

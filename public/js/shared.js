@@ -369,7 +369,7 @@
   /* Only allow redirects to pages on this site */
   BE.safeNext = function (n) { return typeof n === "string" && n.charAt(0) === "/" && n.charAt(1) !== "/" && n.indexOf("\\") < 0 ? n : "/account.html"; };
   BE.statusLabel = function (s) {
-    return { pending_payment: "Waiting for payment", payment_failed: "Payment not completed", paid: "Paid, getting packed", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled" }[s] || s;
+    return { pending_payment: "Waiting for payment", awaiting_transfer: "Waiting for bank transfer", payment_failed: "Payment not completed", paid: "Paid, getting packed", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled" }[s] || s;
   };
   BE.date = function (s) {
     if (!s) return "";
