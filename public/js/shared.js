@@ -206,7 +206,7 @@
       '<footer class="band roast site-foot"><div class="wrap">' +
       '<div class="foot-grid">' +
       '<div class="foot-brand"><div class="foot-logo"><img src="/assets/logo.png" alt="" width="64" height="64"><b>' + BE.esc(cat.brand) + "</b></div>" +
-      "<p>Coffee and black pepper grown, sun-dried and packed on our estate in Chikkamagalur, Karnataka. Sold by the pack across India, and in bulk and for export worldwide.</p></div>" +
+      "<p>Arabica and Robusta coffee and black pepper from the Western Ghats of India. Sold by the pack across India, and in bulk and for export worldwide.</p></div>" +
       '<div><h3>Shop</h3><ul>' + shop + '<li><a href="/shop">All products</a></li></ul></div>' +
       '<div><h3>Company</h3><ul><li><a href="/about">About our estate</a></li><li><a href="/bulk">Bulk and export</a></li><li><a href="/faq">Questions and answers</a></li><li><a href="/contact">Contact us</a></li><li><a href="/account.html">Track your order</a></li></ul></div>' +
       '<div><h3>Policies</h3><ul><li><a href="/shipping-policy">Shipping and delivery</a></li><li><a href="/refund-policy">Refunds and cancellations</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/terms">Terms and conditions</a></li></ul></div>' +

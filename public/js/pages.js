@@ -28,7 +28,16 @@
   }
 
   var pages = {
-    home: function (cat) { $("catGrid").innerHTML = cat.categories.map(catCard).join(""); },
+    home: function (cat) {
+      $("rangeGrid").innerHTML = cat.categories.map(function (c) {
+        var list = cat.products.filter(function (p) { return p.category === c.slug; });
+        return '<article class="range-card"><a class="range-photo" href="/collections/' + esc(c.slug) + '" tabindex="-1" aria-hidden="true">' + BE.categoryMedia(c) + '</a>' +
+          '<div class="range-body"><h3><a href="/collections/' + esc(c.slug) + '">' + esc(c.name) + '</a></h3><ul>' +
+          list.map(function (p) { return '<li><a href="/products/' + esc(p.slug) + '">' + esc(p.name) + '</a></li>'; }).join("") +
+          '</ul><a class="btn light small" href="/collections/' + esc(c.slug) + '">View ' + esc(c.name) + '</a></div></article>';
+      }).join("");
+      BE.enquiryForm($("enqHost"), { full: true, pickProduct: true, product: "Several products", kg: 10 });
+    },
 
     shop: function (cat) {
       crumbs([["Home", "/"], ["Shop"]]);
