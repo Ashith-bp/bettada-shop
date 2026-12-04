@@ -430,7 +430,7 @@ app.get("/api/me/orders", auth.requireUser, (req, res) => {
 app.post("/api/enquiries", auth.limit("enq", 6, 3600000), wrap(async (req, res) => {
   const b = req.body || {};
   const name = U.str(b.name, 80);
-  const country = U.str(b.country, 60);
+  const country = U.str(b.country, 60) || "India";
   const inIndia = country.toLowerCase() === "india";
   /* Indian buyers: 10 digit mobile. Overseas buyers: any international number (7 to 15 digits). */
   let phone = null;
@@ -439,18 +439,15 @@ app.post("/api/enquiries", auth.limit("enq", 6, 3600000), wrap(async (req, res) 
   const email = b.email ? U.cleanEmail(b.email) : "";
   const kg = Math.floor(Number(b.kg));
   const state = U.str(b.state, 60), btype = U.str(b.businessType, 40), gstin = U.str(b.gstin, 15).toUpperCase();
-  const city = U.str(b.city, 80);
   if (name.length < 2) throw fail(400, "Enter your name or business name.");
-  if (!country) throw fail(400, "Choose your country.");
   if (!phone) throw fail(400, inIndia ? "Enter a valid 10 digit mobile number." : "Enter your phone number with country code, for example +971 50 123 4567.");
   if (b.email && !email) throw fail(400, "That email address does not look right.");
   if (!(kg >= 1 && kg <= 1000000)) throw fail(400, "Enter the quantity in kilos (1 or more).");
-  if (city.length < 2) throw fail(400, "Enter the city to deliver to.");
-  if (inIndia && U.STATES.indexOf(state) < 0) throw fail(400, "Choose your state from the list.");
+  if (inIndia && state && U.STATES.indexOf(state) < 0) throw fail(400, "Choose your state from the list.");
   if (btype && BUSINESS_TYPES.indexOf(btype) < 0) throw fail(400, "Choose a business type from the list.");
   if (gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) throw fail(400, "That GST number does not look right. It has 15 letters and digits. Leave it empty if you do not have one.");
   db.prepare("INSERT INTO enquiries (name,phone,email,product,kg,city,notes,business_type,gstin,state,country) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
-    .run(name, phone, email, U.str(b.product, 80), kg, city, U.str(b.notes, 500), btype, gstin, state, country);
+    .run(name, phone, email, U.str(b.product, 80), kg, U.str(b.city, 80), U.str(b.notes, 500), btype, gstin, state, country);
   res.json({ ok: true });
 }));
 
