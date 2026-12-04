@@ -190,7 +190,7 @@
       navLink("/shop", "Shop", /^\/(shop|products)/) +
       '<div class="has-sub">' + navLink("/collections", "Collections", /^\/collections/) + '<div class="sub">' + subs + '<a href="/collections">All collections</a></div></div>' +
       navLink("/bulk", "Bulk and export") + navLink("/about", "About") + navLink("/contact", "Contact", /^\/contact/) + acctMobile + "</nav>" +
-      '<div class="top-actions">' + acct + (user && user.isAdmin ? '<a href="/admin.html" class="acct">Admin</a>' : "") +
+      '<div class="top-actions">' + acct + (user && user.isAdmin ? '<a href="/' + (user.adminPath || "admin.html") + '" class="acct">Admin</a>' : "") +
       '<button type="button" class="cart-btn" id="openCart" aria-haspopup="dialog">Cart <span class="count" id="cartCount">0</span></button>' +
       '<button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainMenu">Menu</button></div>' +
       "</div></header>"
@@ -216,7 +216,7 @@
       '<p><a class="foot-wa" href="' + BE.esc(BE.wa("Hello " + cat.brand + ", I have a question.")) + '" target="_blank" rel="noopener">Chat on WhatsApp</a></p>' +
       '<p><a href="' + BE.esc(s.mapsUrl) + '" target="_blank" rel="noopener">Get directions</a></p></address></div>' +
       "</div>" +
-      '<div class="foot-bottom"><p>&copy; ' + y + " " + BE.esc(cat.brand) + ". All rights reserved.</p>" +
+      '<div class="foot-bottom"><p>&copy; ' + y + " " + BE.esc(cat.legalName || cat.brand) + ". All rights reserved.</p>" +
       "<p>" + (legal.length ? legal.join(" · ") + " · " : "") + "Secure payments by Cashfree. Prices are in Indian rupees.</p></div>" +
       "</div></footer>" +
       '<a class="wa-float" href="' + BE.esc(BE.wa("Hello " + cat.brand + ", I have a question about your coffee and pepper.")) + '" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">' + WA_ICON + "<span>Chat on WhatsApp</span></a>"

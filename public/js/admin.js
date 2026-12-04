@@ -131,7 +131,7 @@
   });
 
   BE.init().then(function (r) {
-    if (!r.user) { location.replace("/login.html?next=" + encodeURIComponent("/admin.html")); return; }
+    if (!r.user) { location.replace("/login.html?next=" + encodeURIComponent(location.pathname)); return; }
     if (!r.user.isAdmin) { $("adminGate").innerHTML = '<div class="card"><h2>This page is for the store owner</h2><p>You are logged in as ' + esc(r.user.email) + ", which is not the owner account.</p></div>"; return; }
     $("adminGate").hidden = true; $("adminApp").hidden = false;
     loadStats(); loadOrders();
