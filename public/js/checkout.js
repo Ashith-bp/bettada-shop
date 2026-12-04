@@ -6,7 +6,7 @@
   function contactHtml(user) {
     if (user) return '<p>Signed in as <b>' + esc(user.name) + "</b> (" + esc(user.email) + '). Order updates go to this email.</p>';
     return '<p class="notice">Have an account? <a href="/login.html?next=' + encodeURIComponent("/checkout.html") + '">Log in</a> to use your saved addresses and see your orders later. Or continue as a guest.</p>' +
-      '<label for="coEmail">Email for order updates ' + BE.req + '<input id="coEmail" type="email" autocomplete="email"></label>';
+      '<label class="required-field" for="coEmail"><span>Email for order updates <span class="required-star">*</span></span><input id="coEmail" type="email" autocomplete="email" required></label>';
   }
 
   function getAddress() {
@@ -64,6 +64,7 @@
     $("coMain").hidden = false;
     $("contactBody").innerHTML = contactHtml(r.user);
     $("addrFields").innerHTML = BE.addressFields("c");
+    ["cName","cPhone","cLine1","cCity","cPin","cState"].forEach(function(id){ var el=$(id); el.required=true; el.closest("label").classList.add("required-field"); var labelText=el.parentNode.firstChild; var wrap=document.createElement("span"); wrap.textContent=labelText.textContent; var star=document.createElement("span"); star.className="required-star"; star.textContent="*"; wrap.appendChild(star); el.parentNode.replaceChild(wrap,labelText); });
     if (r.user) { $("cName").value = r.user.name; $("cPhone").value = r.user.phone; }
     $("saveRow").hidden = !r.user;
 
@@ -96,27 +97,12 @@
   }).catch(function () {});
   $("payMethods").addEventListener("change", function (e) { if (e.target.name === "payMethod") setMethod(e.target.value); });
 
-  /* Check the required fields (marked with a red star) before we call the server */
-  function missingFields() {
-    var ids = [];
-    if (pickedId === "new") ids = ["cName", "cPhone", "cLine1", "cCity", "cPin", "cState"];
-    if (!BE.user) ids.push("coEmail");
-    var bad = ids.filter(function (id) {
-      var el = $(id), empty = !el || !String(el.value).trim();
-      if (el) el.classList.toggle("invalid", empty);
-      return empty;
-    });
-    return bad;
-  }
-  document.addEventListener("input", function (e) { if (e.target.classList) e.target.classList.remove("invalid"); });
-  document.addEventListener("change", function (e) { if (e.target.classList) e.target.classList.remove("invalid"); });
-
   var paying = false;
   $("payBtn").addEventListener("click", function () {
     if (paying) return;
     $("coError").textContent = "";
-    var bad = missingFields();
-    if (bad.length) { $("coError").textContent = "Please fill in the fields marked with a red star (*)."; $(bad[0]).focus(); return; }
+    if (pickedId === "new" && !$("addrForm").checkValidity()) { $("addrForm").reportValidity(); return; }
+    if (!BE.user && !$("coEmail").checkValidity()) { $("coEmail").reportValidity(); return; }
     var body = { method: method, coupon: couponCode, items: BE.cart.items(), address: getAddress(), notes: $("coNotes").value, saveAddress: !!($("saveAddr") && $("saveAddr").checked && pickedId === "new") };
     if (!BE.user) body.email = ($("coEmail") || {}).value;
     paying = true; $("payBtn").disabled = true; $("payBtn").textContent = method === "bank" ? "Placing order..." : "Starting payment...";
