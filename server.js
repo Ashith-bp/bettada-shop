@@ -93,7 +93,7 @@ function categories() {
 
 app.get("/api/catalog", (req, res) => {
   res.json({
-    brand: cfg.brand,
+    brand: cfg.brand, legalName: cfg.legalName,
     products: catalog(),
     categories: categories(),
     bulkMinKg: cfg.bulkMinKg,
@@ -207,11 +207,12 @@ app.post("/api/auth/login", auth.limit("auth", 10, 600000), wrap(async (req, res
   const ok = auth.checkPassword(pw, row ? row.pass_hash : DUMMY_HASH);
   if (!row || !ok) throw fail(401, "Email or password is incorrect.");
   auth.startSession(res, row.id);
-  res.json({ user: { id: row.id, name: row.name, email: row.email, phone: row.phone, isAdmin: !!row.is_admin } });
+  res.json({ user: withAdminPath({ id: row.id, name: row.name, email: row.email, phone: row.phone, isAdmin: !!row.is_admin }) });
 }));
 
 app.post("/api/auth/logout", (req, res) => { auth.endSession(req, res); res.json({ ok: true }); });
-app.get("/api/auth/me", (req, res) => res.json({ user: req.user }));
+function withAdminPath(u) { return u && u.isAdmin ? Object.assign({}, u, { adminPath: cfg.adminPath }) : u; }
+app.get("/api/auth/me", (req, res) => res.json({ user: withAdminPath(req.user) }));
 
 app.patch("/api/me", auth.requireUser, wrap(async (req, res) => {
   const name = U.str(req.body.name, 80), phone = U.cleanPhone(req.body.phone);
@@ -655,7 +656,7 @@ app.get("/products/:slug", (req, res, next) => {
 
 const PUBLIC_PAGES = Object.keys(STATIC_PAGES);
 app.get("/robots.txt", (req, res) => {
-  res.type("text/plain").send("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /account\nDisallow: /checkout\nDisallow: /order\nDisallow: /login\nDisallow: /api/\n\nSitemap: " + siteOrigin(req) + "/sitemap.xml\n");
+  res.type("text/plain").send("User-agent: *\nAllow: /\nDisallow: /account\nDisallow: /checkout\nDisallow: /order\nDisallow: /login\nDisallow: /api/\n\nSitemap: " + siteOrigin(req) + "/sitemap.xml\n");
 });
 app.get("/sitemap.xml", (req, res) => {
   const o = siteOrigin(req);
@@ -664,6 +665,14 @@ app.get("/sitemap.xml", (req, res) => {
     urls.map((u) => "  <url><loc>" + o + u + "</loc></url>").join("\n") + "\n</urlset>\n");
 });
 app.get("/healthz", (req, res) => res.send("ok"));
+/* private admin address */
+app.get("/" + cfg.adminPath, (req, res) => {
+  res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" });
+  res.sendFile(path.join(__dirname, "public", "admin.html"));
+});
+if (cfg.adminPath !== "admin") {
+  app.use((req, res, next) => (/^\/admin(\.html)?\/?$/i.test(req.path) ? res.status(404).sendFile(path.join(__dirname, "public", "404.html")) : next()));
+}
 app.use(express.static(path.join(__dirname, "public"), {
   extensions: ["html"], maxAge: cfg.isProduction ? "1h" : 0,
   setHeaders: (res, file) => { if (/\.(js|css|html)$/.test(file)) res.setHeader("Cache-Control", "no-cache"); }   // pages and code always check for the newest version
