@@ -6,7 +6,7 @@
   function contactHtml(user) {
     if (user) return '<p>Signed in as <b>' + esc(user.name) + "</b> (" + esc(user.email) + '). Order updates go to this email.</p>';
     return '<p class="notice">Have an account? <a href="/login.html?next=' + encodeURIComponent("/checkout.html") + '">Log in</a> to use your saved addresses and see your orders later. Or continue as a guest.</p>' +
-      '<label for="coEmail">Email for order updates<input id="coEmail" type="email" autocomplete="email"></label>';
+      '<label for="coEmail">Email for order updates ' + BE.req + '<input id="coEmail" type="email" autocomplete="email"></label>';
   }
 
   function getAddress() {
@@ -96,10 +96,27 @@
   }).catch(function () {});
   $("payMethods").addEventListener("change", function (e) { if (e.target.name === "payMethod") setMethod(e.target.value); });
 
+  /* Check the required fields (marked with a red star) before we call the server */
+  function missingFields() {
+    var ids = [];
+    if (pickedId === "new") ids = ["cName", "cPhone", "cLine1", "cCity", "cPin", "cState"];
+    if (!BE.user) ids.push("coEmail");
+    var bad = ids.filter(function (id) {
+      var el = $(id), empty = !el || !String(el.value).trim();
+      if (el) el.classList.toggle("invalid", empty);
+      return empty;
+    });
+    return bad;
+  }
+  document.addEventListener("input", function (e) { if (e.target.classList) e.target.classList.remove("invalid"); });
+  document.addEventListener("change", function (e) { if (e.target.classList) e.target.classList.remove("invalid"); });
+
   var paying = false;
   $("payBtn").addEventListener("click", function () {
     if (paying) return;
     $("coError").textContent = "";
+    var bad = missingFields();
+    if (bad.length) { $("coError").textContent = "Please fill in the fields marked with a red star (*)."; $(bad[0]).focus(); return; }
     var body = { method: method, coupon: couponCode, items: BE.cart.items(), address: getAddress(), notes: $("coNotes").value, saveAddress: !!($("saveAddr") && $("saveAddr").checked && pickedId === "new") };
     if (!BE.user) body.email = ($("coEmail") || {}).value;
     paying = true; $("payBtn").disabled = true; $("payBtn").textContent = method === "bank" ? "Placing order..." : "Starting payment...";

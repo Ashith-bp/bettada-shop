@@ -119,38 +119,68 @@
     }).join("") + "</ol></nav>";
   };
 
+  /* ---------- countries and their states (used by the bulk and export form) ---------- */
+  var COUNTRIES = ["India", "Afghanistan", "Albania", "Algeria", "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan", "Bahrain", "Bangladesh", "Belarus", "Belgium", "Bhutan", "Bolivia", "Bosnia and Herzegovina", "Brazil", "Brunei", "Bulgaria", "Cambodia", "Cameroon", "Canada", "Chile", "China", "Colombia", "Costa Rica", "Croatia", "Cyprus", "Czech Republic", "Denmark", "Dominican Republic", "Ecuador", "Egypt", "Estonia", "Ethiopia", "Fiji", "Finland", "France", "Georgia", "Germany", "Ghana", "Greece", "Guatemala", "Hong Kong", "Hungary", "Iceland", "Indonesia", "Iran", "Iraq", "Ireland", "Israel", "Italy", "Ivory Coast", "Jamaica", "Japan", "Jordan", "Kazakhstan", "Kenya", "Kuwait", "Kyrgyzstan", "Laos", "Latvia", "Lebanon", "Libya", "Lithuania", "Luxembourg", "Malaysia", "Maldives", "Malta", "Mauritius", "Mexico", "Moldova", "Mongolia", "Morocco", "Myanmar", "Nepal", "Netherlands", "New Zealand", "Nigeria", "Norway", "Oman", "Pakistan", "Panama", "Paraguay", "Peru", "Philippines", "Poland", "Portugal", "Qatar", "Romania", "Russia", "Saudi Arabia", "Serbia", "Singapore", "Slovakia", "Slovenia", "South Africa", "South Korea", "Spain", "Sri Lanka", "Sudan", "Sweden", "Switzerland", "Syria", "Taiwan", "Tajikistan", "Tanzania", "Thailand", "Tunisia", "Turkey", "Turkmenistan", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "Uruguay", "Uzbekistan", "Venezuela", "Vietnam", "Yemen", "Zambia", "Zimbabwe", "Other"];
+  /* Countries with a state list. India comes from the shop catalogue. Any other country shows a free text box. */
+  var COUNTRY_STATES = {
+    "United States": ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"],
+    "Canada": ["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Northwest Territories", "Nova Scotia", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"],
+    "Australia": ["Australian Capital Territory", "New South Wales", "Northern Territory", "Queensland", "South Australia", "Tasmania", "Victoria", "Western Australia"],
+    "United Arab Emirates": ["Abu Dhabi", "Ajman", "Dubai", "Fujairah", "Ras Al Khaimah", "Sharjah", "Umm Al Quwain"],
+    "United Kingdom": ["England", "Northern Ireland", "Scotland", "Wales"],
+    "Germany": ["Baden-Wurttemberg", "Bavaria", "Berlin", "Brandenburg", "Bremen", "Hamburg", "Hesse", "Lower Saxony", "Mecklenburg-Vorpommern", "North Rhine-Westphalia", "Rhineland-Palatinate", "Saarland", "Saxony", "Saxony-Anhalt", "Schleswig-Holstein", "Thuringia"],
+    "Malaysia": ["Johor", "Kedah", "Kelantan", "Kuala Lumpur", "Labuan", "Malacca", "Negeri Sembilan", "Pahang", "Penang", "Perak", "Perlis", "Putrajaya", "Sabah", "Sarawak", "Selangor", "Terengganu"],
+    "Saudi Arabia": ["Asir", "Eastern Province", "Jazan", "Madinah", "Makkah", "Najran", "Riyadh", "Tabuk"]
+  };
+  function optList(list, first) {
+    return '<option value="">' + first + "</option>" + list.map(function (x) { return "<option>" + BE.esc(x) + "</option>"; }).join("");
+  }
+  /* Red star used on required fields */
+  BE.req = '<span class="rq" aria-hidden="true">*</span>';
+
   /* ---------- quote / bulk enquiry form (used on the bulk page and on grade pages) ---------- */
   var enqCount = 0;
   BE.enquiryForm = function (host, opts) {
     opts = opts || {};
     var n = "q" + (++enqCount), full = !!opts.full, cat = BE.cat;
+    var R = BE.req;
     var products = cat.products.map(function (p) { return p.name; });
     var prodSel = opts.product && !opts.pickProduct ? '<input type="hidden" id="' + n + 'Prod" value="' + BE.esc(opts.product) + '">' :
-      '<label for="' + n + 'Prod">What do you need<select id="' + n + 'Prod">' + products.concat(["Several products"]).map(function (x) { return "<option" + (x === opts.product ? " selected" : "") + ">" + BE.esc(x) + "</option>"; }).join("") + "</select></label>";
-    var states = '<option value="">Choose a state</option>' + cat.states.map(function (x) { return "<option>" + BE.esc(x) + "</option>"; }).join("");
+      '<label for="' + n + 'Prod">What do you need ' + R + '<select id="' + n + 'Prod">' + products.concat(["Several products"]).map(function (x) { return "<option" + (x === opts.product ? " selected" : "") + ">" + BE.esc(x) + "</option>"; }).join("") + "</select></label>";
+    var countries = optList(COUNTRIES, "Choose a country").replace("<option>India</option>", '<option selected>India</option>');
     var types = '<option value="">Choose one</option>' + cat.businessTypes.map(function (x) { return "<option>" + BE.esc(x) + "</option>"; }).join("");
     host.innerHTML =
       '<form class="form-card" id="' + n + 'Form" novalidate>' +
-      '<div class="two"><label for="' + n + 'Name">Name or business<input id="' + n + 'Name" type="text" autocomplete="organization"></label>' +
-      '<label for="' + n + 'Phone">Mobile number<input id="' + n + 'Phone" type="tel" autocomplete="tel" inputmode="tel"></label></div>' +
-      (full ? '<div class="two"><label for="' + n + 'Email">Email (optional)<input id="' + n + 'Email" type="email" autocomplete="email"></label>' +
+      '<div class="two"><label for="' + n + 'Name">Name or business ' + R + '<input id="' + n + 'Name" type="text" autocomplete="organization"></label>' +
+      '<label for="' + n + 'Phone">Mobile number ' + R + '<input id="' + n + 'Phone" type="tel" autocomplete="tel" inputmode="tel"></label></div>' +
+      (full ? '<div class="two"><label for="' + n + 'Email">Email<input id="' + n + 'Email" type="email" autocomplete="email"></label>' +
         '<label for="' + n + 'Type">Your business<select id="' + n + 'Type">' + types + "</select></label></div>" : "") +
-      '<div class="two">' + prodSel + '<label for="' + n + 'Kg">Quantity in kg<input id="' + n + 'Kg" type="number" min="1" step="1" value="' + (opts.kg || cat.bulkMinKg) + '"></label></div>' +
-      '<div class="two"><label for="' + n + 'City">City to deliver to<input id="' + n + 'City" type="text" autocomplete="address-level2"></label>' +
-      '<label for="' + n + 'Country">Country<input id="' + n + 'Country" type="text" value="India" autocomplete="country-name"></label></div>' +
-      '<div class="two"><label for="' + n + 'State">State (India only)<select id="' + n + 'State">' + states + "</select></label><span></span></div>" +
-      (full ? '<label for="' + n + 'Gst">GST number (optional)<input id="' + n + 'Gst" type="text" maxlength="15" autocomplete="off"></label>' : "") +
-      '<label for="' + n + 'Notes">Anything else<textarea id="' + n + 'Notes" rows="3" placeholder="How often, how it should be packed, when you need it"></textarea></label>' +
+      '<div class="two">' + prodSel + '<label for="' + n + 'Kg">Quantity in kg ' + R + '<input id="' + n + 'Kg" type="number" min="1" step="1" value="' + (opts.kg || cat.bulkMinKg) + '"></label></div>' +
+      '<div class="two"><label for="' + n + 'Country">Country ' + R + '<select id="' + n + 'Country" autocomplete="country-name">' + countries + "</select></label>" +
+      '<label for="' + n + 'State"><span>State or region <span class="rq" id="' + n + 'StateStar" aria-hidden="true">*</span></span><span id="' + n + 'StateHost" style="display:block"></span></label></div>' +
+      '<div class="two"><label for="' + n + 'City">City to deliver to ' + R + '<input id="' + n + 'City" type="text" autocomplete="address-level2"></label><span></span></div>' +
+      (full ? '<label for="' + n + 'Gst">GST number<input id="' + n + 'Gst" type="text" maxlength="15" autocomplete="off"></label>' : "") +
+      '<label for="' + n + 'Notes">Anything else (optional)<textarea id="' + n + 'Notes" rows="3" placeholder="How often, how it should be packed, when you need it"></textarea></label>' +
       '<p class="error" id="' + n + 'Err" role="alert"></p>' +
       '<p class="notice good" id="' + n + 'Done" hidden>Thank you. We have your enquiry and will call you soon with a price.</p>' +
       '<div class="actions"><button type="submit" class="btn forest-btn" id="' + n + 'Btn">Send enquiry</button>' +
       '<a class="btn wa" id="' + n + 'Wa" href="#" target="_blank" rel="noopener">Ask on WhatsApp</a></div>' +
       '<p class="small">We use your details only to reply to this enquiry.</p></form>';
     function v(id) { var el = BE.$(n + id); return el ? el.value : ""; }
+    /* State box follows the country: a dropdown for India and the countries we have lists for, a text box for the rest */
+    function buildState() {
+      var c = v("Country"), list = c === "India" ? cat.states : COUNTRY_STATES[c], host = BE.$(n + "StateHost"), keep = v("State");
+      if (list) host.innerHTML = '<select id="' + n + 'State" autocomplete="address-level1">' + optList(list, "Choose a state") + "</select>";
+      else host.innerHTML = '<input id="' + n + 'State" type="text" maxlength="60" autocomplete="address-level1" placeholder="State, province or region">';
+      if (keep && list && list.indexOf(keep) > -1) BE.$(n + "State").value = keep;
+      BE.$(n + "StateStar").hidden = c !== "India";
+    }
+    buildState();
+    BE.$(n + "Country").addEventListener("change", function () { buildState(); refresh(); });
     function waText() {
       var t = "Hello " + cat.brand + ", I would like a price for " + v("Prod") + ", " + (v("Kg") || "?") + " kg.";
       if (v("Name").trim()) t += "\nName: " + v("Name").trim();
-      if (v("City").trim()) t += "\nDeliver to: " + v("City").trim() + (v("State") ? ", " + v("State") : "") + (v("Country").trim() && v("Country").trim().toLowerCase() !== "india" ? ", " + v("Country").trim() : "");
+      if (v("City").trim()) t += "\nDeliver to: " + v("City").trim() + (v("State") ? ", " + v("State") : "") + (v("Country") && v("Country") !== "India" ? ", " + v("Country") : "");
       return t;
     }
     function refresh() { BE.$(n + "Wa").setAttribute("href", BE.wa(waText())); }
@@ -190,7 +220,7 @@
       navLink("/shop", "Shop", /^\/(shop|products)/) +
       '<div class="has-sub">' + navLink("/collections", "Collections", /^\/collections/) + '<div class="sub">' + subs + '<a href="/collections">All collections</a></div></div>' +
       navLink("/bulk", "Bulk and export") + navLink("/about", "About") + navLink("/contact", "Contact", /^\/contact/) + acctMobile + "</nav>" +
-      '<div class="top-actions">' + acct + (user && user.isAdmin ? '<a href="/' + (user.adminPath || "admin.html") + '" class="acct">Admin</a>' : "") +
+      '<div class="top-actions">' + acct + (user && user.isAdmin ? '<a href="/admin.html" class="acct">Admin</a>' : "") +
       '<button type="button" class="cart-btn" id="openCart" aria-haspopup="dialog">Cart <span class="count" id="cartCount">0</span></button>' +
       '<button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainMenu">Menu</button></div>' +
       "</div></header>"
@@ -216,7 +246,7 @@
       '<p><a class="foot-wa" href="' + BE.esc(BE.wa("Hello " + cat.brand + ", I have a question.")) + '" target="_blank" rel="noopener">Chat on WhatsApp</a></p>' +
       '<p><a href="' + BE.esc(s.mapsUrl) + '" target="_blank" rel="noopener">Get directions</a></p></address></div>' +
       "</div>" +
-      '<div class="foot-bottom"><p>&copy; ' + y + " " + BE.esc(cat.legalName || cat.brand) + ". All rights reserved.</p>" +
+      '<div class="foot-bottom"><p>&copy; ' + y + " " + BE.esc(cat.brand) + ". All rights reserved.</p>" +
       "<p>" + (legal.length ? legal.join(" · ") + " · " : "") + "Secure payments by Cashfree. Prices are in Indian rupees.</p></div>" +
       "</div></footer>" +
       '<a class="wa-float" href="' + BE.esc(BE.wa("Hello " + cat.brand + ", I have a question about your coffee and pepper.")) + '" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">' + WA_ICON + "<span>Chat on WhatsApp</span></a>"
@@ -344,13 +374,13 @@
   BE.addressFields = function (p) {
     var opts = '<option value="">Choose your state</option>' + BE.cat.states.map(function (s) { return "<option>" + BE.esc(s) + "</option>"; }).join("");
     return (
-      '<div class="two"><label for="' + p + 'Name">Full name<input id="' + p + 'Name" type="text" autocomplete="name"></label>' +
-      '<label for="' + p + 'Phone">Mobile number<input id="' + p + 'Phone" type="tel" autocomplete="tel" inputmode="tel"></label></div>' +
-      '<label for="' + p + 'Line1">House number and street<input id="' + p + 'Line1" type="text" autocomplete="address-line1"></label>' +
+      '<div class="two"><label for="' + p + 'Name">Full name ' + BE.req + '<input id="' + p + 'Name" type="text" autocomplete="name"></label>' +
+      '<label for="' + p + 'Phone">Mobile number ' + BE.req + '<input id="' + p + 'Phone" type="tel" autocomplete="tel" inputmode="tel"></label></div>' +
+      '<label for="' + p + 'Line1">House number and street ' + BE.req + '<input id="' + p + 'Line1" type="text" autocomplete="address-line1"></label>' +
       '<label for="' + p + 'Line2">Area or landmark (optional)<input id="' + p + 'Line2" type="text" autocomplete="address-line2"></label>' +
-      '<div class="two"><label for="' + p + 'City">City or town<input id="' + p + 'City" type="text" autocomplete="address-level2"></label>' +
-      '<label for="' + p + 'Pin">Pincode<input id="' + p + 'Pin" type="text" inputmode="numeric" maxlength="6" autocomplete="postal-code"></label></div>' +
-      '<label for="' + p + 'State">State<select id="' + p + 'State" autocomplete="address-level1">' + opts + "</select></label>"
+      '<div class="two"><label for="' + p + 'City">City or town ' + BE.req + '<input id="' + p + 'City" type="text" autocomplete="address-level2"></label>' +
+      '<label for="' + p + 'Pin">Pincode ' + BE.req + '<input id="' + p + 'Pin" type="text" inputmode="numeric" maxlength="6" autocomplete="postal-code"></label></div>' +
+      '<label for="' + p + 'State">State ' + BE.req + '<select id="' + p + 'State" autocomplete="address-level1">' + opts + "</select></label>"
     );
   };
   BE.readAddress = function (p) {
