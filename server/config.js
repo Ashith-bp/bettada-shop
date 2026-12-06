@@ -15,7 +15,7 @@ function checkAdminPath(p) {
 module.exports = {
   /* ---------- Your business details (shown on the site, in policies and in the footer) ---------- */
   brand: "Malnad18 Global Trade",
-  legalName: "Malnad18 Global Trade LLP",   // used in the footer and legal pages
+  legalName: "Billena Goratattva LLP",   // used in the footer and legal pages
   phone: "+91 96064 37298",
   phoneTel: "+919606437298",             // used for the tap-to-call link
   whatsapp: "919606437298",              // digits only, with country code. Powers every WhatsApp button
