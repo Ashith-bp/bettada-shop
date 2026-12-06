@@ -127,9 +127,7 @@
     var products = cat.products.map(function (p) { return p.name; });
     var prodSel = opts.product && !opts.pickProduct ? '<input type="hidden" id="' + n + 'Prod" value="' + BE.esc(opts.product) + '">' :
       '<label for="' + n + 'Prod">What do you need<select id="' + n + 'Prod">' + products.concat(["Several products"]).map(function (x) { return "<option" + (x === opts.product ? " selected" : "") + ">" + BE.esc(x) + "</option>"; }).join("") + "</select></label>";
-    var regionMap = {India:cat.states,'United States':'Alabama,Alaska,Arizona,Arkansas,California,Colorado,Connecticut,Delaware,Florida,Georgia,Hawaii,Idaho,Illinois,Indiana,Iowa,Kansas,Kentucky,Louisiana,Maine,Maryland,Massachusetts,Michigan,Minnesota,Mississippi,Missouri,Montana,Nebraska,Nevada,New Hampshire,New Jersey,New Mexico,New York,North Carolina,North Dakota,Ohio,Oklahoma,Oregon,Pennsylvania,Rhode Island,South Carolina,South Dakota,Tennessee,Texas,Utah,Vermont,Virginia,Washington,West Virginia,Wisconsin,Wyoming,District of Columbia'.split(','),Canada:'Alberta,British Columbia,Manitoba,New Brunswick,Newfoundland and Labrador,Northwest Territories,Nova Scotia,Nunavut,Ontario,Prince Edward Island,Quebec,Saskatchewan,Yukon'.split(','),Australia:'Australian Capital Territory,New South Wales,Northern Territory,Queensland,South Australia,Tasmania,Victoria,Western Australia'.split(','),'United Kingdom':['England','Northern Ireland','Scotland','Wales'],'United Arab Emirates':['Abu Dhabi','Ajman','Dubai','Fujairah','Ras Al Khaimah','Sharjah','Umm Al Quwain'],Germany:'Baden-Württemberg,Bavaria,Berlin,Brandenburg,Bremen,Hamburg,Hesse,Lower Saxony,Mecklenburg-Vorpommern,North Rhine-Westphalia,Rhineland-Palatinate,Saarland,Saxony,Saxony-Anhalt,Schleswig-Holstein,Thuringia'.split(','),'South Africa':'Eastern Cape,Free State,Gauteng,KwaZulu-Natal,Limpopo,Mpumalanga,North West,Northern Cape,Western Cape'.split(',')};
-    var countries = ['India','United States','United Kingdom','Canada','Australia','United Arab Emirates','Singapore','Malaysia','Germany','France','Italy','Netherlands','Spain','Switzerland','Japan','China','South Korea','Saudi Arabia','Qatar','Kuwait','Oman','Bahrain','South Africa','Brazil','Mexico','New Zealand','Sri Lanka','Bangladesh','Nepal','Indonesia','Thailand','Vietnam','Other'];
-    var countryOptions = countries.map(function(x){return '<option'+(x==='India'?' selected':'')+'>'+BE.esc(x)+'</option>';}).join('');
+    var states = '<option value="">Choose a state</option>' + cat.states.map(function (x) { return "<option>" + BE.esc(x) + "</option>"; }).join("");
     var types = '<option value="">Choose one</option>' + cat.businessTypes.map(function (x) { return "<option>" + BE.esc(x) + "</option>"; }).join("");
     host.innerHTML =
       '<form class="form-card" id="' + n + 'Form" novalidate>' +
@@ -139,8 +137,8 @@
         '<label for="' + n + 'Type">Your business<select id="' + n + 'Type">' + types + "</select></label></div>" : "") +
       '<div class="two">' + prodSel + '<label for="' + n + 'Kg">Quantity in kg<input id="' + n + 'Kg" type="number" min="1" step="1" value="' + (opts.kg || cat.bulkMinKg) + '"></label></div>' +
       '<div class="two"><label for="' + n + 'City">City to deliver to<input id="' + n + 'City" type="text" autocomplete="address-level2"></label>' +
-      '<label for="' + n + 'Country">Country<select id="' + n + 'Country" autocomplete="country-name">' + countryOptions + '</select></label></div>' +
-      '<div class="two"><label for="' + n + 'State">State / province / region<select id="' + n + 'State"><option value="">Choose a state / region</option></select></label><span></span></div>' +
+      '<label for="' + n + 'Country">Country<input id="' + n + 'Country" type="text" value="India" autocomplete="country-name"></label></div>' +
+      '<div class="two"><label for="' + n + 'State">State (India only)<select id="' + n + 'State">' + states + "</select></label><span></span></div>" +
       (full ? '<label for="' + n + 'Gst">GST number (optional)<input id="' + n + 'Gst" type="text" maxlength="15" autocomplete="off"></label>' : "") +
       '<label for="' + n + 'Notes">Anything else<textarea id="' + n + 'Notes" rows="3" placeholder="How often, how it should be packed, when you need it"></textarea></label>' +
       '<p class="error" id="' + n + 'Err" role="alert"></p>' +
@@ -149,8 +147,6 @@
       '<a class="btn wa" id="' + n + 'Wa" href="#" target="_blank" rel="noopener">Ask on WhatsApp</a></div>' +
       '<p class="small">We use your details only to reply to this enquiry.</p></form>';
     function v(id) { var el = BE.$(n + id); return el ? el.value : ""; }
-    function updateRegions() { var list = regionMap[v("Country")] || ["Not applicable / specify in notes"]; BE.$(n+"State").innerHTML = '<option value="">Choose a state / region</option>' + list.map(function(x){return '<option>'+BE.esc(x)+'</option>';}).join(''); }
-    updateRegions(); BE.$(n+"Country").addEventListener("change", function(){ updateRegions(); refresh(); });
     function waText() {
       var t = "Hello " + cat.brand + ", I would like a price for " + v("Prod") + ", " + (v("Kg") || "?") + " kg.";
       if (v("Name").trim()) t += "\nName: " + v("Name").trim();
@@ -194,7 +190,7 @@
       navLink("/shop", "Shop", /^\/(shop|products)/) +
       '<div class="has-sub">' + navLink("/collections", "Collections", /^\/collections/) + '<div class="sub">' + subs + '<a href="/collections">All collections</a></div></div>' +
       navLink("/bulk", "Bulk and export") + navLink("/about", "About") + navLink("/contact", "Contact", /^\/contact/) + acctMobile + "</nav>" +
-      '<div class="top-actions">' + acct + (user && user.isAdmin ? '<a href="/admin.html" class="acct">Admin</a>' : "") +
+      '<div class="top-actions">' + acct + (user && user.isAdmin ? '<a href="/' + (user.adminPath || "admin.html") + '" class="acct">Admin</a>' : "") +
       '<button type="button" class="cart-btn" id="openCart" aria-haspopup="dialog">Cart <span class="count" id="cartCount">0</span></button>' +
       '<button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainMenu">Menu</button></div>' +
       "</div></header>"
@@ -220,7 +216,7 @@
       '<p><a class="foot-wa" href="' + BE.esc(BE.wa("Hello " + cat.brand + ", I have a question.")) + '" target="_blank" rel="noopener">Chat on WhatsApp</a></p>' +
       '<p><a href="' + BE.esc(s.mapsUrl) + '" target="_blank" rel="noopener">Get directions</a></p></address></div>' +
       "</div>" +
-      '<div class="foot-bottom"><p>&copy; ' + y + " " + BE.esc(cat.brand) + ". All rights reserved.</p>" +
+      '<div class="foot-bottom"><p>&copy; ' + y + " " + BE.esc(cat.legalName || cat.brand) + ". All rights reserved.</p>" +
       "<p>" + (legal.length ? legal.join(" · ") + " · " : "") + "Secure payments by Cashfree. Prices are in Indian rupees.</p></div>" +
       "</div></footer>" +
       '<a class="wa-float" href="' + BE.esc(BE.wa("Hello " + cat.brand + ", I have a question about your coffee and pepper.")) + '" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">' + WA_ICON + "<span>Chat on WhatsApp</span></a>"
