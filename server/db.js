@@ -14,7 +14,7 @@ let raw;
 if (useTurso) {
   // libsql's synchronous API is compatible with the existing node:sqlite
   // calls in this application and connects directly to the remote Turso DB.
-  raw = new Database(remoteUrl, { authToken, timeout: 10000 });
+  raw = new Database(remoteUrl, { authToken, timeout: 10000, readYourWrites: true });
   console.log("Database: connected to remote Turso/libSQL");
 } else {
   // Local development remains file-based when Turso credentials are absent.
