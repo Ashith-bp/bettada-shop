@@ -1,21 +1,62 @@
-const { DatabaseSync } = require("node:sqlite");
+const Database = require("libsql");
 const path = require("path");
 const fs = require("fs");
 
-const dir = process.env.DATA_DIR || path.join(__dirname, "..", "data");
-fs.mkdirSync(dir, { recursive: true });
-const raw = new DatabaseSync(path.join(dir, "shop.db"));
+const remoteUrl = String(process.env.TURSO_DATABASE_URL || "").trim();
+const authToken = String(process.env.TURSO_AUTH_TOKEN || "").trim();
+const useTurso = Boolean(remoteUrl || authToken);
+
+if (useTurso && (!remoteUrl || !authToken)) {
+  throw new Error("TURSO_DATABASE_URL and TURSO_AUTH_TOKEN must both be set. Do not paste the token into source code.");
+}
+
+let raw;
+if (useTurso) {
+  // libsql's synchronous API is compatible with the existing node:sqlite
+  // calls in this application and connects directly to the remote Turso DB.
+  raw = new Database(remoteUrl, { authToken, timeout: 10000 });
+  console.log("Database: connected to remote Turso/libSQL");
+} else {
+  // Local development remains file-based when Turso credentials are absent.
+  const dir = process.env.DATA_DIR || path.join(__dirname, "..", "data");
+  fs.mkdirSync(dir, { recursive: true });
+  raw = new Database(path.join(dir, "shop.db"));
+  console.log("Database: using local SQLite file");
+}
+
 raw.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
 
-/* Small wrapper around Node's built-in SQLite: no native modules to compile. */
+function normalise(value) {
+  if (typeof value === "bigint") return Number(value);
+  if (Array.isArray(value)) return value.map(normalise);
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [key, item] of Object.entries(value)) out[key] = normalise(item);
+    return out;
+  }
+  return value;
+}
+
+/* Preserve the existing synchronous database interface used by server.js,
+   auth.js and seed.js. The libsql package supports local files and remote
+   libSQL/Turso URLs through the same better-sqlite3-compatible API. */
 const db = {
   exec: (sql) => raw.exec(sql),
-  prepare: (sql) => raw.prepare(sql),
-  transaction: (fn) => (...args) => {
-    raw.exec("BEGIN");
-    try { const r = fn(...args); raw.exec("COMMIT"); return r; }
-    catch (e) { try { raw.exec("ROLLBACK"); } catch (x) { /* already rolled back */ } throw e; }
-  }
+  prepare: (sql) => {
+    const stmt = raw.prepare(sql);
+    return {
+      get: (...args) => normalise(stmt.get(...args)),
+      all: (...args) => normalise(stmt.all(...args)),
+      run: (...args) => {
+        const result = stmt.run(...args);
+        return {
+          changes: Number(result.changes || 0),
+          lastInsertRowid: result.lastInsertRowid == null ? undefined : Number(result.lastInsertRowid)
+        };
+      }
+    };
+  },
+  transaction: (fn) => raw.transaction((...args) => fn(...args))
 };
 
 db.exec(`
@@ -92,9 +133,6 @@ CREATE TABLE IF NOT EXISTS enquiries (
   status TEXT NOT NULL DEFAULT 'new',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
-`);
-
-db.exec(`
 CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL, phone TEXT NOT NULL, email TEXT NOT NULL DEFAULT '',
@@ -104,18 +142,19 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 `);
 
-/* ---------- Catalogue migration (safe to run on every start, and on older databases) ---------- */
+/* ---------- Catalogue and application migrations ---------- */
 function addCol(table, col, def) {
-  if (!db.prepare("PRAGMA table_info(" + table + ")").all().some((c) => c.name === col)) db.exec("ALTER TABLE " + table + " ADD COLUMN " + col + " " + def);
+  const existing = db.prepare("PRAGMA table_info(" + table + ")").all();
+  if (!existing.some((c) => c.name === col)) db.exec("ALTER TABLE " + table + " ADD COLUMN " + col + " " + def);
 }
 addCol("products", "image", "TEXT NOT NULL DEFAULT ''");
 addCol("products", "slug", "TEXT NOT NULL DEFAULT ''");
 addCol("products", "category", "TEXT NOT NULL DEFAULT ''");
-addCol("products", "mode", "TEXT NOT NULL DEFAULT 'buy'");      // buy = sold online by pack, quote = bulk grade, price on request
+addCol("products", "mode", "TEXT NOT NULL DEFAULT 'buy'");
 addCol("products", "tagline", "TEXT NOT NULL DEFAULT ''");
-addCol("products", "moq_kg", "INTEGER NOT NULL DEFAULT 0");      // minimum bulk order in kg
+addCol("products", "moq_kg", "INTEGER NOT NULL DEFAULT 0");
 db.exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')");
-addCol("orders", "pay_method", "TEXT NOT NULL DEFAULT 'online'");   // online (Cashfree) or bank (bank transfer)
+addCol("orders", "pay_method", "TEXT NOT NULL DEFAULT 'online'");
 addCol("enquiries", "business_type", "TEXT NOT NULL DEFAULT ''");
 addCol("enquiries", "gstin", "TEXT NOT NULL DEFAULT ''");
 addCol("enquiries", "state", "TEXT NOT NULL DEFAULT ''");
@@ -126,13 +165,13 @@ db.exec(`
 CREATE TABLE IF NOT EXISTS coupons (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT NOT NULL UNIQUE,
-  kind TEXT NOT NULL,                       -- percent or fixed
-  value INTEGER NOT NULL,                   -- percent (1-100) or rupees
-  min_subtotal INTEGER NOT NULL DEFAULT 0,  -- order value needed
-  max_discount INTEGER NOT NULL DEFAULT 0,  -- cap in rupees for percent coupons, 0 = no cap
-  usage_limit INTEGER NOT NULL DEFAULT 0,   -- 0 = unlimited
+  kind TEXT NOT NULL,
+  value INTEGER NOT NULL,
+  min_subtotal INTEGER NOT NULL DEFAULT 0,
+  max_discount INTEGER NOT NULL DEFAULT 0,
+  usage_limit INTEGER NOT NULL DEFAULT 0,
   used INTEGER NOT NULL DEFAULT 0,
-  expires_on TEXT NOT NULL DEFAULT '',      -- YYYY-MM-DD or empty
+  expires_on TEXT NOT NULL DEFAULT '',
   active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -141,8 +180,6 @@ CREATE TABLE IF NOT EXISTS slabs (
   min_subtotal INTEGER NOT NULL UNIQUE,
   percent INTEGER NOT NULL
 );
-`);
-db.exec(`
 CREATE TABLE IF NOT EXISTS categories (
   slug TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -152,6 +189,7 @@ CREATE TABLE IF NOT EXISTS categories (
   sort INTEGER NOT NULL DEFAULT 0
 );
 `);
+
 require("./seed")(db);
 
 module.exports = db;
