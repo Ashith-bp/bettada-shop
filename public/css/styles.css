@@ -844,3 +844,14 @@ header.top :focus-visible { outline-color: var(--forest); }
 .band.page-hero { padding-block: clamp(32px, 5vw, 56px) clamp(36px, 5vw, 60px); }
 .foot-logo img { background: var(--bone); padding: 4px; width: 56px; height: 56px; object-fit: contain; }
 .foot-logo b { font-weight: 600; }
+/* Required checkout fields */
+.required-star { color: #C23B2E; font-size: .78em; font-weight: 700; display: inline; margin-left: 2px; }
+/* estate photo pair */
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; max-width: 880px; margin-inline: auto; }
+.duo figure { margin: 0; background: var(--bone); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.duo img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; display: block; }
+.duo figcaption { padding: 14px 18px 18px; display: grid; gap: 4px; }
+.duo figcaption b { font-family: var(--display); font-size: 1.35rem; font-weight: 600; color: var(--forest); }
+.duo figcaption span { color: var(--muted); font-size: 0.95rem; }
+@media (max-width: 640px) { .duo { grid-template-columns: minmax(0, 1fr); } .duo img { aspect-ratio: 4 / 5; } }
+.hero-photo img { object-position: center; }
