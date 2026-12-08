@@ -24,7 +24,8 @@ if (useTurso) {
   console.log("Database: using local SQLite file");
 }
 
-raw.exec("PRAGMA journal_mode = WAL;");
+// WAL is a local SQLite setting; Turso/libSQL manages remote storage itself.
+if (!useTurso) raw.exec("PRAGMA journal_mode = WAL;");
 raw.exec("PRAGMA foreign_keys = ON;");
 
 function normalise(value) {
