@@ -24,7 +24,8 @@ if (useTurso) {
   console.log("Database: using local SQLite file");
 }
 
-raw.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+raw.exec("PRAGMA journal_mode = WAL;");
+raw.exec("PRAGMA foreign_keys = ON;");
 
 function normalise(value) {
   if (typeof value === "bigint") return Number(value);
